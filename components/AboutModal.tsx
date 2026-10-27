@@ -2,9 +2,11 @@
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { about, profile, education, sectionLabel } from "@/lib/content";
 
-interface AboutModalProps {
+export interface AboutModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Open another page (a project from a skill's citation). */
+  onOpen?: (id: string) => void;
 }
 
 const BIO = about.bio;
@@ -31,7 +33,10 @@ const CONTACT = {
 
 const LANGUAGES_SPOKEN = about.languages;
 
-export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
+// No close button: the page nav across the top (SiteChrome) goes home or to
+// any other page, and Escape closes. onClose stays in the props for skins that
+// draw their own.
+export default function AboutModal({ isOpen }: AboutModalProps) {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -42,29 +47,6 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
           transition={{ duration: 0.4 }}
           className="fixed inset-0 z-[100] modal-overlay overflow-y-auto"
         >
-          {/* Close button */}
-          <motion.button
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ duration: 0.3, delay: 0.2 }}
-            onClick={onClose}
-            className="detail-close z-[101] text-white hover:text-[var(--accent)] transition-colors"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </motion.button>
 
           <div className="min-h-screen detail-page">
             <div className="max-w-6xl mx-auto">
@@ -80,7 +62,7 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
                   <p className="mono-label text-[var(--accent)] text-xs" style={{ marginBottom: "0.85rem" }}>
                     {`// ${profile.name}`}
                   </p>
-                  <h2 className="font-display font-black text-6xl md:text-8xl text-white uppercase tracking-tighter leading-[0.85]">
+                  <h2 className="font-display font-black text-6xl md:text-8xl text-ink uppercase tracking-tighter leading-[0.85]">
                     {sectionLabel("about")}
                   </h2>
 
@@ -101,11 +83,11 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-60" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent)]" />
                       </span>
-                      <p className="mono-label text-white/55 text-[0.7rem] leading-snug">{STATUS}</p>
+                      <p className="mono-label text-ink/55 text-[0.7rem] leading-snug">{STATUS}</p>
                     </div>
                   )}
 
-                  <p className="text-lg md:text-xl text-white/80 max-w-2xl leading-relaxed" style={{ marginTop: "1.75rem" }}>
+                  <p className="text-lg md:text-xl text-ink/80 max-w-2xl leading-relaxed" style={{ marginTop: "1.75rem" }}>
                     {BIO}
                   </p>
                 </motion.div>
@@ -126,22 +108,22 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
                   transition={{ duration: 0.5, delay: 0.35 }}
                   style={{ marginTop: "clamp(3.5rem, 8vh, 6rem)" }}
                 >
-                  <h3 className="mono-label text-white/40 text-xs" style={{ marginBottom: "1.5rem" }}>
+                  <h3 className="mono-label text-ink/40 text-xs" style={{ marginBottom: "1.5rem" }}>
                     What I work on
                   </h3>
-                  <div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid gap-px overflow-hidden rounded-2xl border border-ink/10 bg-ink/[0.06] sm:grid-cols-2 lg:grid-cols-4">
                     {FOCUS.map((f, i) => (
                       <div
                         key={f.label}
-                        className="group/card relative bg-[#0b0a12] p-6 transition-colors duration-300 hover:bg-[#100e1a]"
+                        className="group/card relative bg-bg p-6 transition-colors duration-300 hover:bg-ink/[0.03]"
                       >
                         <span className="font-mono text-xs text-[var(--accent)]/70">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <p className="font-display font-black text-white text-lg uppercase tracking-tight leading-tight" style={{ marginTop: "0.9rem" }}>
+                        <p className="font-display font-black text-ink text-lg uppercase tracking-tight leading-tight" style={{ marginTop: "0.9rem" }}>
                           {f.label}
                         </p>
-                        <p className="text-white/55 text-sm leading-relaxed" style={{ marginTop: "0.5rem" }}>
+                        <p className="text-ink/55 text-sm leading-relaxed" style={{ marginTop: "0.5rem" }}>
                           {f.detail}
                         </p>
                         <span className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-0 bg-[var(--accent)] transition-all duration-500 group-hover/card:w-full" />
@@ -162,13 +144,13 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: 0.4 }}
                 >
-                  <h3 className="mono-label text-sm text-white/70 border-b border-white/20" style={{ marginBottom: "1rem", paddingBottom: "0.5rem" }}>
+                  <h3 className="mono-label text-sm text-ink/70 border-b border-ink/20" style={{ marginBottom: "1rem", paddingBottom: "0.5rem" }}>
                     Education
                   </h3>
                   <div className="space-y-2">
-                    <p className="text-white font-medium">{LATEST_EDUCATION.degree}</p>
-                    <p className="text-white/70">{LATEST_EDUCATION.school}</p>
-                    <p className="mono-label text-white/45 text-xs mt-1">{LATEST_EDUCATION.period}</p>
+                    <p className="text-ink font-medium">{LATEST_EDUCATION.degree}</p>
+                    <p className="text-ink/70">{LATEST_EDUCATION.school}</p>
+                    <p className="mono-label text-ink/45 text-xs mt-1">{LATEST_EDUCATION.period}</p>
                   </div>
                 </motion.div>
 
@@ -178,22 +160,22 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: 0.5 }}
                 >
-                  <h3 className="mono-label text-sm text-white/70 border-b border-white/20" style={{ marginBottom: "1rem", paddingBottom: "0.5rem" }}>
+                  <h3 className="mono-label text-sm text-ink/70 border-b border-ink/20" style={{ marginBottom: "1rem", paddingBottom: "0.5rem" }}>
                     Contact
                   </h3>
                   <div className="space-y-4">
                     <div>
-                      <p className="mono-label text-white/50 text-xs mb-1">Email</p>
+                      <p className="mono-label text-ink/50 text-xs mb-1">Email</p>
                       <a
                         href={`mailto:${CONTACT.email}`}
-                        className="text-white hover:text-[var(--accent)] transition-colors link-underline"
+                        className="text-ink hover:text-[var(--accent)] transition-colors link-underline"
                       >
                         {CONTACT.email}
                       </a>
                     </div>
                     <div>
-                      <p className="mono-label text-white/50 text-xs mb-1">Location</p>
-                      <p className="text-white/80">{CONTACT.location}</p>
+                      <p className="mono-label text-ink/50 text-xs mb-1">Location</p>
+                      <p className="text-ink/80">{CONTACT.location}</p>
                     </div>
                   </div>
                 </motion.div>
@@ -204,12 +186,12 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: 0.6 }}
                 >
-                  <h3 className="mono-label text-sm text-white/70 border-b border-white/20" style={{ marginBottom: "1rem", paddingBottom: "0.5rem" }}>
+                  <h3 className="mono-label text-sm text-ink/70 border-b border-ink/20" style={{ marginBottom: "1rem", paddingBottom: "0.5rem" }}>
                     Languages
                   </h3>
                   <div className="space-y-1">
                     {LANGUAGES_SPOKEN.map((l) => (
-                      <p key={l} className="text-white/80 text-sm">
+                      <p key={l} className="text-ink/80 text-sm">
                         {l}
                       </p>
                     ))}
@@ -218,7 +200,7 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
 
                 {/* Cookieless-analytics privacy note */}
                 <p
-                  className="text-white/30 text-[0.7rem] leading-relaxed lg:col-span-3"
+                  className="text-ink/30 text-[0.7rem] leading-relaxed lg:col-span-3"
                   style={{ marginTop: "0.5rem" }}
                 >
                   This site uses cookieless, privacy-first analytics — no cookies, no
@@ -262,7 +244,7 @@ function Portrait() {
           className="pointer-events-none absolute -inset-6 rounded-full blur-2xl"
           style={{
             background:
-              "radial-gradient(closest-side, rgba(199,242,77,0.11), rgba(72,1,255,0.11) 48%, transparent 74%)",
+              "radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent-deep) 10%, transparent) 48%, transparent 74%)",
           }}
           animate={
             reduce
@@ -311,7 +293,7 @@ function Portrait() {
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(closest-side, rgba(8,7,15,0) 62%, rgba(8,7,15,0.2) 86%, rgba(8,7,15,0.6) 100%)",
+                "radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--bg) 20%, transparent) 86%, color-mix(in srgb, var(--bg) 60%, transparent) 100%)",
             }}
           />
         </div>

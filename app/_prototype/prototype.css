@@ -1,0 +1,44 @@
+/* PROTOTYPE — styles only the prototype variants use (the terminal skin and
+   the daoho.dev-style layout). Imported by app/page.tsx. */
+
+/* A number that just changed: flashes orange, then settles to its own colour. */
+@keyframes food-flash {
+  from { color: var(--accent); }
+}
+
+.food-flash {
+  animation: food-flash 0.8s ease-out;
+}
+
+/* Terminal overlay: the page colour with the pond's cell grid echoed faintly
+   underneath, so the window reads as sitting on the same character grid. */
+.term-overlay {
+  background-color: color-mix(in srgb, var(--bg) 94%, transparent);
+  background-image:
+    linear-gradient(to right, var(--pond-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pond-grid) 1px, transparent 1px);
+  background-size: 12px 14px;
+  backdrop-filter: blur(10px);
+}
+
+/* daoho.dev-style prose: hovering a cited mention dims the rest of the
+   paragraph so the mention is the only lit thing on the line. Dims `color`,
+   not opacity, so the mention itself can stay at full strength. */
+.cited-prose {
+  transition: color 180ms ease;
+}
+
+.cited-prose:has(button[data-cited]:hover),
+.cited-prose:has(button[data-cited]:focus-visible),
+.cited-prose:has([data-cited-open="true"]) {
+  color: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+/* Horizontal strip without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

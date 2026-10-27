@@ -1,8 +1,10 @@
 "use client";
 import { motion } from "framer-motion";
-import { profile, sections } from "@/lib/content";
+import { profile } from "@/lib/content";
 
-interface HeroNameProps {
+// The props every skin's hero receives. This one only needs onHome: moving
+// between sections is the page nav's job (SiteChrome), across the top.
+export interface HeroNameProps {
   onHome: () => void;
   onAbout: () => void;
   onNavigate: (section: string) => void;
@@ -10,11 +12,10 @@ interface HeroNameProps {
   showNav: boolean;
 }
 
-const NAME     = profile.name;
-const ROLE     = profile.role;
-const LOCATION = profile.location;
+// Role and location live on the About page; the bottom-left corner holds the links (SocialLinks).
+const NAME = profile.name;
 
-export default function HeroName({ onHome, onAbout, onNavigate, arcView, showNav }: HeroNameProps) {
+export default function HeroName({ onHome }: HeroNameProps) {
   return (
     <>
       {/* Big name — desktop only */}
@@ -26,12 +27,16 @@ export default function HeroName({ onHome, onAbout, onNavigate, arcView, showNav
           className="pointer-events-auto"
           style={{
             paddingLeft: "clamp(1.5rem, 4vw, 3rem)",
-            paddingBottom: "clamp(12rem, 26vh, 15rem)",
+            // Sits just above the links in the corner, so the name and the links read as one group.
+            paddingBottom: "clamp(7rem, 17vh, 10rem)",
           }}
         >
           <h1
+            data-pond-avoid
+            data-pond-ignore
             onClick={onHome}
-            className="font-display font-black text-black leading-[0.85] tracking-tighter uppercase cursor-pointer hover:opacity-80 transition-opacity"
+            // w-fit: only the name itself is the home button (and the box sharks steer around), not the full-width band it sits in.
+            className="w-fit font-display font-black text-ink leading-[0.85] tracking-tighter uppercase cursor-pointer hover:opacity-80 transition-opacity"
             style={{ fontSize: "clamp(4rem, 8vw, 7.5rem)" }}
             title="Back to top"
           >
@@ -41,70 +46,6 @@ export default function HeroName({ onHome, onAbout, onNavigate, arcView, showNav
           </h1>
         </motion.div>
       </section>
-
-      {/* Info + nav row — desktop only (≥768px) */}
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.6, delay: 0.4 }}
-        className="fixed z-50 hidden md:block"
-        style={{
-          bottom: "clamp(1.5rem, 4vh, 3rem)",
-          left: "clamp(1.5rem, 4vw, 3rem)",
-        }}
-      >
-        <p
-          className="text-black/60"
-          style={{
-            fontSize: "clamp(0.65rem, 1vw, 1.1rem)",
-            marginBottom: "clamp(0.15rem, 0.3vh, 0.5rem)",
-          }}
-        >
-          {ROLE}
-        </p>
-        <p
-          className="mono-label text-black/55"
-          style={{
-            fontSize: "clamp(0.6rem, 0.85vw, 0.9rem)",
-            marginBottom: "clamp(0.5rem, 1vh, 1rem)",
-          }}
-        >
-          {LOCATION}
-        </p>
-
-        {/* Navigation links — only while drilled into a branch */}
-        {showNav && (
-          <div className="flex items-center flex-wrap" style={{ gap: "clamp(0.5rem, 1vw, 1rem)" }}>
-            {sections.map((item, i) => (
-              <span key={item.id} className="flex items-center" style={{ gap: "clamp(0.5rem, 1vw, 1rem)" }}>
-                {i > 0 && (
-                  <span className="text-black/30" style={{ fontSize: "clamp(0.65rem, 1vw, 1.1rem)" }}>
-                    |
-                  </span>
-                )}
-                <button
-                  onClick={() => item.id === "about" ? onAbout() : onNavigate(item.id)}
-                  className={`font-mono uppercase tracking-wider transition-colors ${
-                    item.id === arcView
-                      ? "text-black"
-                      : "text-black/60 hover:text-black link-underline"
-                  }`}
-                  style={{
-                    fontSize: "clamp(0.6rem, 0.85vw, 0.9rem)",
-                    ...(item.id === arcView && {
-                      textDecoration: "underline",
-                      textDecorationThickness: "1px",
-                      textUnderlineOffset: "3px",
-                    }),
-                  }}
-                >
-                  {item.label}
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </motion.div>
     </>
   );
 }

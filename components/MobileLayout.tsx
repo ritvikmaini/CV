@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { profile, sections } from "@/lib/content";
+import { profile } from "@/lib/content";
+import LinkRow from "./LinkRow";
 
 // useLayoutEffect on the client, useEffect on the server (avoids the SSR
 // warning while still measuring before paint in the browser).
@@ -15,7 +16,7 @@ interface ArcItem {
   slug?: string;
 }
 
-interface MobileLayoutProps {
+export interface MobileLayoutProps {
   items: ArcItem[];
   activeIndex: number;
   arcView: ArcView;
@@ -27,16 +28,9 @@ interface MobileLayoutProps {
   onNavigate: (section: string) => void;
 }
 
+// Role and location live on the About page, as on desktop.
 const NAME     = profile.name;
-const ROLE     = profile.role;
-const LOCATION = profile.location;
 
-const LINKS = [
-  { label: "Email",    href: `mailto:${profile.email}`, external: false },
-  { label: "LinkedIn", href: profile.links.linkedin,    external: true  },
-  { label: "GitHub",   href: profile.links.github,      external: true  },
-  { label: "Resume",   href: profile.links.resume,      external: true  },
-];
 
 // Mobile favours a strong active item over a long cascade: the focused
 // entry is display-sized, the rest collapse to one calm, legible menu size
@@ -62,9 +56,11 @@ const SECTION_FONT_SIZES = [
 // Minimum breathing room (in vh) once height-aware spacing kicks in.
 const GAP_VH = 1.5;
 
+// Moving between sections is the page nav's job (SiteChrome, across the top);
+// while it shows (drilled into a branch) the name block steps down to clear it.
 export default function MobileLayout({
   items, activeIndex, arcView, arcKey, showNav,
-  onSelect, onHome, onAbout, onNavigate,
+  onSelect, onHome,
 }: MobileLayoutProps) {
   const isSections = arcView === "sections";
   const scale      = isSections ? SECTION_FONT_SIZES : FONT_SIZES;
@@ -142,18 +138,23 @@ export default function MobileLayout({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
         className="flex flex-col items-center text-center shrink-0"
+        data-pond-avoid
         style={{
-          // Respect notch / Dynamic Island on iOS
-          paddingTop: "max(2.75rem, calc(env(safe-area-inset-top) + 1rem))",
+          // Respect notch / Dynamic Island on iOS, and clear the page nav when it shows
+          paddingTop: showNav
+            ? "max(4.25rem, calc(env(safe-area-inset-top) + 2.75rem))"
+            : "max(2.75rem, calc(env(safe-area-inset-top) + 1rem))",
+          transition: "padding-top 0.3s ease",
           paddingLeft: "clamp(1.25rem, 6vw, 2rem)",
           paddingRight: "clamp(1.25rem, 6vw, 2rem)",
           paddingBottom: "1.25rem",
         }}
       >
-        {/* ── Identity block: name · role · location (tight grouping) ── */}
+        {/* ── Identity block: the name, which is the home button ── */}
         <h1
+          data-pond-ignore
           onClick={onHome}
-          className="font-display font-black text-black leading-[0.85] tracking-tighter uppercase cursor-pointer active:opacity-80 transition-opacity"
+          className="font-display font-black text-ink leading-[0.85] tracking-tighter uppercase cursor-pointer active:opacity-80 transition-opacity"
           style={{ fontSize: "clamp(2.5rem, 11vw, 3.75rem)" }}
         >
           {NAME.split(" ").map((word, i) => (
@@ -161,58 +162,6 @@ export default function MobileLayout({
           ))}
         </h1>
 
-        {/* Role — belongs to name, small gap */}
-        <p
-          className="text-black/70"
-          style={{
-            fontSize: "clamp(0.75rem, 3.5vw, 1rem)",
-            marginTop: "0.625rem",
-          }}
-        >
-          {ROLE}
-        </p>
-
-        {/* Location — paired with role, minimal gap */}
-        <p
-          className="mono-label text-black/50"
-          style={{
-            fontSize: "clamp(0.6rem, 2.6vw, 0.78rem)",
-            marginTop: "0.35rem",
-          }}
-        >
-          {LOCATION}
-        </p>
-
-        {/* ── Navigation — only while drilled into a branch ── */}
-        {showNav && (
-          <div
-            className="flex items-center flex-wrap justify-center"
-            style={{ gap: "0.5rem", marginTop: "1.25rem" }}
-          >
-            {sections.map((item, i) => (
-              <span key={item.id} className="flex items-center" style={{ gap: "0.5rem" }}>
-                {i > 0 && (
-                  <span className="text-black/25" style={{ fontSize: "0.6rem" }}>|</span>
-                )}
-                <button
-                  onClick={() => item.id === "about" ? onAbout() : onNavigate(item.id)}
-                  className="font-mono uppercase tracking-wider transition-colors"
-                  style={{
-                    fontSize: "clamp(0.6rem, 2.6vw, 0.8rem)",
-                    color: item.id === arcView ? "rgb(0,0,0)" : "rgba(0,0,0,0.55)",
-                    ...(item.id === arcView && {
-                      textDecoration: "underline",
-                      textDecorationThickness: "1px",
-                      textUnderlineOffset: "3px",
-                    }),
-                  }}
-                >
-                  {item.label}
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
       </motion.div>
 
       {/* ── Arc items ── */}
@@ -248,6 +197,7 @@ export default function MobileLayout({
                 key={item.slug ?? item.label}
                 ref={(el) => { itemRefs.current[i] = el; }}
                 className="absolute group text-center"
+                data-pond-dim
                 style={{ top: "50%", left: "6vw", right: "6vw", paddingTop: "0.45rem", paddingBottom: "0.45rem" }}
                 initial={false}
                 animate={{ opacity, y: `${yOffset}vh`, x: 0 }}
@@ -256,7 +206,7 @@ export default function MobileLayout({
               >
                 <span
                   className={`font-display font-black uppercase italic tracking-tighter leading-[0.85] block transition-colors duration-300 break-words ${
-                    isActive ? "text-black" : "text-black/55"
+                    isActive ? "text-ink" : "text-ink/55"
                   }`}
                   style={{ fontSize: titleSize }}
                 >
@@ -268,7 +218,7 @@ export default function MobileLayout({
                 {item.subtitle && (
                   <span
                     className={`font-display font-black uppercase italic tracking-tighter leading-[0.85] block break-words ${
-                      isActive ? "text-black/50" : "text-black/35"
+                      isActive ? "text-ink/50" : "text-ink/35"
                     }`}
                     style={{ fontSize: subtitleSize, marginTop: "0.1rem" }}
                   >
@@ -286,7 +236,8 @@ export default function MobileLayout({
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-        className="shrink-0 flex items-center flex-wrap justify-center border-t border-black/10"
+        className="shrink-0 flex items-center flex-wrap justify-center border-t border-ink/10"
+        data-pond-avoid
         style={{
           gap: "0.625rem",
           paddingTop: "1rem",
@@ -296,21 +247,7 @@ export default function MobileLayout({
           paddingBottom: "max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem))",
         }}
       >
-        {LINKS.map((link, i) => (
-          <span key={link.label} className="flex items-center" style={{ gap: "0.625rem" }}>
-            {i > 0 && (
-              <span className="text-black/30" style={{ fontSize: "0.6rem" }}>·</span>
-            )}
-            <a
-              href={link.href}
-              {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="font-mono uppercase tracking-wider text-black/70 hover:text-black transition-colors"
-              style={{ fontSize: "clamp(0.62rem, 2.7vw, 0.8rem)" }}
-            >
-              {link.label}
-            </a>
-          </span>
-        ))}
+        <LinkRow compact />
       </motion.div>
     </div>
   );

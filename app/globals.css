@@ -7,38 +7,64 @@
   --font-display: var(--font-archivo), system-ui, sans-serif;
   --font-sans: var(--font-hanken), system-ui, sans-serif;
   --font-mono: var(--font-jbmono), ui-monospace, "SFMono-Regular", monospace;
+  --font-geist: var(--font-geist-face), system-ui, sans-serif;
+  --font-geist-mono: var(--font-geist-mono-face), ui-monospace, monospace;
 }
 
-/* Palette — single source for the electric-blue identity + its depth. */
-:root {
-  --blue: #4801ff;
-  --ink: #08070f;
-  /* Accent — chartreuse, the color-wheel complement of the violet-blue
-     brand. Used ONLY inside the dark overlays (eyebrows, link hovers,
-     markers); the blue home stays a strict black/white composition, so
-     the accent never has to fight the saturated background. */
-  --accent: #c7f24d;
+/* Palette — two themes on one set of tokens. `data-theme` on <html> is set
+   before first paint by the inline script in layout.tsx (stored choice, else
+   the OS preference). The shark pond reads these same tokens, so canvas and
+   page always agree. Orange is the only accent and is used sparingly: hover
+   rules, active markers, eyebrows, the sharks' markings — never body text.
+   --pond-food is the warmer amber of the food thrown into the pond. */
+:root,
+:root[data-theme="dark"] {
+  --bg: #12110f;
+  --ink: #f2ece4;
+  --accent: #ff7a2f;
+  --accent-deep: #c2410c;
+  --pond-food: #f0b064;
+  --pond-grid: rgba(255, 247, 240, 0.045);
+  color-scheme: dark;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+:root[data-theme="light"] {
+  --bg: #f3f1ec;
+  --ink: #1c1a17;
+  --accent: #d4531a;
+  --accent-deep: #9a3412;
+  --pond-food: #b06c28;
+  --pond-grid: rgba(28, 26, 23, 0.05);
+  color-scheme: light;
 }
+
+/* `inline` so the utilities point at the live variables and follow a theme
+   switch: text-ink, text-ink/40, bg-bg, bg-accent, border-ink/15, … */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+}
+
+/* No `* { margin: 0; padding: 0 }` here: Tailwind's preflight already does
+   that reset inside its base layer. An unlayered copy beat every layered
+   utility, silently zeroing every padding, margin and space-y class — the real cause of
+   the "spacing classes don't take effect" quirk the inline styles worked
+   around. */
 
 body {
   overflow: hidden;
-  background: var(--blue);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* ── Atmosphere ────────────────────────────────────────────────────
-   The home field is the flat brand blue (a visible gradient here read as
-   a generic hero). Depth comes only from the fine grain overlay below and
-   the constellation canvas — a matte, printed quality, not a digital fill.
-   The richer purple→black gradient is reserved for the detail overlays. */
+   The home field is the flat page colour; depth comes from the ASCII shark
+   pond drawn over it (its faint cell grid is the texture). */
 .app-bg {
-  background: var(--blue);
+  background: var(--bg);
 }
 
 /* Fine film grain — fixed, non-interactive, blended over everything but
@@ -82,8 +108,8 @@ body {
 
 .modal-overlay {
   background:
-    radial-gradient(120% 90% at 85% -10%, rgba(46, 0, 158, 0.55) 0%, rgba(8, 7, 15, 0) 55%),
-    rgba(8, 7, 15, 0.96);
+    radial-gradient(120% 90% at 85% -10%, color-mix(in srgb, var(--accent) 9%, transparent) 0%, transparent 55%),
+    color-mix(in srgb, var(--bg) 95%, transparent);
   backdrop-filter: blur(14px);
 }
 
@@ -103,8 +129,18 @@ body {
   right: clamp(1.5rem, 5vw, 4rem);
 }
 
+/* Terminal-style caret. */
+@keyframes caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.caret-blink {
+  animation: caret-blink 1.1s step-end infinite;
+}
+
 /* Respect users who ask for less motion: neutralise CSS transitions and
-   animations. (The canvas drift is gated separately in DotCanvas.) */
+   animations. (The shark pond holds a single still frame on its own.) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

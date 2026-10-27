@@ -12,7 +12,7 @@ interface ArcItem {
   slug?: string;
 }
 
-interface ArcNavProps {
+export interface ArcNavProps {
   items: ArcItem[];
   activeIndex: number;
   onSelect: (i: number) => void;
@@ -135,6 +135,7 @@ export default function ArcNav({ items, activeIndex, onSelect, arcKey, variant }
                 key={item.slug ?? item.label}
                 ref={(el) => { itemRefs.current[i] = el; }}
                 className="arc-item group absolute text-right pointer-events-auto"
+                data-pond-dim
                 style={{
                   right: "clamp(2.5rem, 5vw, 8rem)",
                   top: "50%",
@@ -149,7 +150,7 @@ export default function ArcNav({ items, activeIndex, onSelect, arcKey, variant }
                 {/* Title / role */}
                 <span
                   className={`font-display font-black uppercase italic tracking-tighter leading-[0.85] block transition-colors duration-300 pr-[0.15em] break-words ${
-                    isActive ? "text-black" : "text-black/40 group-hover:text-black/70"
+                    isActive ? "text-ink" : "text-ink/40 group-hover:text-ink/70"
                   }`}
                   style={{ fontSize: titleSize }}
                 >
@@ -160,7 +161,7 @@ export default function ArcNav({ items, activeIndex, onSelect, arcKey, variant }
                 {item.subtitle && (
                   <span
                     className={`font-display font-black uppercase italic tracking-tighter leading-[0.85] block transition-colors duration-300 pr-[0.15em] break-words ${
-                      isActive ? "text-black/50" : "text-black/25 group-hover:text-black/40"
+                      isActive ? "text-ink/50" : "text-ink/25 group-hover:text-ink/40"
                     }`}
                     style={{ fontSize: subtitleSize }}
                   >
@@ -169,7 +170,7 @@ export default function ArcNav({ items, activeIndex, onSelect, arcKey, variant }
                 )}
 
                 <motion.div
-                  className="h-[3px] bg-black mt-1 origin-right"
+                  className="h-[3px] bg-accent mt-1 origin-right"
                   initial={{ scaleX: 0 }}
                   whileHover={{ scaleX: 1 }}
                   transition={{ duration: 0.3 }}

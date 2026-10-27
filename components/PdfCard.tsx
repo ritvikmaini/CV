@@ -92,7 +92,7 @@ export default function PdfCard({ doc, index = 0 }: { doc: PdfDoc; index?: numbe
     >
       {/* Page preview */}
       <div
-        className="relative overflow-hidden rounded-sm border border-white/12 bg-white/[0.03] transition-all duration-300 group-hover:border-[var(--accent)]/70 group-hover:-translate-y-1"
+        className="relative overflow-hidden rounded-sm border border-ink/12 bg-ink/[0.03] transition-all duration-300 group-hover:border-[var(--accent)]/70 group-hover:-translate-y-1"
         style={{
           aspectRatio: CARD_ASPECT,
           boxShadow: "0 14px 40px -18px rgba(0,0,0,0.8)",
@@ -109,19 +109,19 @@ export default function PdfCard({ doc, index = 0 }: { doc: PdfDoc; index?: numbe
         )}
 
         {state.kind === "loading" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-white/[0.06] to-transparent">
-            <span className="mono-label text-white/35 text-[0.6rem] animate-pulse">rendering…</span>
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-ink/[0.06] to-transparent">
+            <span className="mono-label text-ink/35 text-[0.6rem] animate-pulse">rendering…</span>
           </div>
         )}
 
         {state.kind === "error" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-white/[0.06] to-transparent">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-ink/[0.06] to-transparent">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="1.4" className="text-white/40">
+              strokeWidth="1.4" className="text-ink/40">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <path d="M14 2v6h6" />
             </svg>
-            <span className="mono-label text-white/35 text-[0.55rem]">PDF</span>
+            <span className="mono-label text-ink/35 text-[0.55rem]">PDF</span>
           </div>
         )}
 
@@ -137,13 +137,13 @@ export default function PdfCard({ doc, index = 0 }: { doc: PdfDoc; index?: numbe
         </div>
 
         {/* Persistent corner tag */}
-        <span className="mono-label absolute right-1.5 top-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[0.5rem] text-white/70 backdrop-blur-sm">
+        <span className="mono-label absolute right-1.5 top-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[0.5rem] text-white/80 backdrop-blur-sm">
           pdf
         </span>
       </div>
 
       {/* Caption */}
-      <p className="mt-2.5 text-sm leading-snug text-white/75 transition-colors group-hover:text-white">
+      <p className="mt-2.5 text-sm leading-snug text-ink/75 transition-colors group-hover:text-ink">
         {doc.label}
       </p>
     </motion.a>
