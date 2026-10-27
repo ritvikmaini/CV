@@ -57,7 +57,7 @@ export interface ArcSkin {
   listPages?: boolean;
 }
 
-// The direction being developed: the arc home, with daoho.dev-style pages
+// The site: the arc home, with daoho.dev-style pages
 // (calm single columns) for everything you open from it. The arc is one level:
 // the four sections (skills live inside About); each opens its page.
 export const CLASSIC_SKIN: ArcSkin = {

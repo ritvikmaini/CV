@@ -27,7 +27,7 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-// Geist + Geist Mono: only the daoho.dev-style prototype variant uses these.
+// Geist + Geist Mono: the pages, the page nav, the links row and the pond counter.
 const geist = Geist({
   subsets: ["latin"],
   variable: "--font-geist-face",
