@@ -177,11 +177,12 @@ export function useArcScroll({
     };
 
     // ── Touch ──
-    const touch = { id: -1, startY: 0, startPos: 0, dragging: false, samples: [] as Sample[] };
+    // The finger being followed, or null. Any number is a valid identifier: Safari on iOS hands out large ones, often negative.
+    const touch = { id: null as number | null, startY: 0, startPos: 0, dragging: false, samples: [] as Sample[] };
 
     const endTouch = (now: number, fling: boolean) => {
-      if (touch.id < 0) return;
-      touch.id = -1;
+      if (touch.id === null) return;
+      touch.id = null;
       const p = unstretch(pos.get());
       if (!touch.dragging) {
         // A tap. If it caught the arc mid-glide, finish the glide to the nearest item.
@@ -208,8 +209,8 @@ export function useArcScroll({
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (touch.id < 0) return;
-      if (!live.current.enabled) { touch.id = -1; return; }
+      if (touch.id === null) return;
+      if (!live.current.enabled) { touch.id = null; return; }
       const t = Array.from(e.changedTouches).find((c) => c.identifier === touch.id);
       if (!t) return;
       const dy = touch.startY - t.clientY; // finger up → positive → the arc moves on
