@@ -1,8 +1,9 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { motion, AnimatePresence, useTransform, type MotionValue } from "framer-motion";
 import { profile } from "@/lib/content";
 import LinkRow from "./LinkRow";
+import { placer, sizeCss, sizePx, travelPerItem, type ArcGeometry, type ArcPlace, type FontSize } from "./arc-motion";
 
 // useLayoutEffect on the client, useEffect on the server (avoids the SSR
 // warning while still measuring before paint in the browser).
@@ -18,11 +19,17 @@ interface ArcItem {
 
 export interface MobileLayoutProps {
   items: ArcItem[];
+  /** Where the arc is (see useArcScroll): it follows the finger between items. */
+  pos: MotionValue<number>;
+  /** The item the arc rests on. */
   activeIndex: number;
+  /** Told the px one item's move takes, while this arc is the one on screen (a finger's drag is measured against it). */
+  onTravel: (px: number) => void;
   arcView: ArcView;
   arcKey: string;
   showNav: boolean;
   onSelect: (i: number) => void;
+  onFocusItem: (i: number) => void;
   onHome: () => void;
   onAbout: () => void;
   onNavigate: (section: string) => void;
@@ -31,69 +38,58 @@ export interface MobileLayoutProps {
 // Role and location live on the About page, as on desktop.
 const NAME     = profile.name;
 
-
 // Mobile favours a strong active item over a long cascade: the focused
 // entry is display-sized, the rest collapse to one calm, legible menu size
 // (entry titles can be long, so the non-active step is kept compact to stay
 // readable and avoid edge-to-edge bleed on a narrow screen).
-const FONT_SIZES = [
-  "clamp(1.75rem, 8.5vw, 2.4rem)", // active
-  "clamp(1.15rem, 5vw, 1.45rem)",
-  "clamp(1.05rem, 4.5vw, 1.35rem)",
-  "clamp(1rem, 4vw, 1.25rem)",
-  "clamp(0.95rem, 3.8vw, 1.2rem)",
-];
+const FONT_SIZES: FontSize[] = [[1.75, 8.5, 2.4], [1.15, 5, 1.45], [1.05, 4.5, 1.35], [1, 4, 1.25], [0.95, 3.8, 1.2]];
 
 // Top-level sections are single words, so the active one can run larger.
-const SECTION_FONT_SIZES = [
-  "clamp(2.25rem, 11vw, 3rem)", // active
-  "clamp(1.3rem, 6vw, 1.7rem)",
-  "clamp(1.2rem, 5.2vw, 1.55rem)",
-  "clamp(1.1rem, 4.6vw, 1.4rem)",
-  "clamp(1.05rem, 4.2vw, 1.3rem)",
-];
+const SECTION_FONT_SIZES: FontSize[] = [[2.25, 11, 3], [1.3, 6, 1.7], [1.2, 5.2, 1.55], [1.1, 4.6, 1.4], [1.05, 4.2, 1.3]];
 
-// Minimum breathing room (in vh) once height-aware spacing kicks in.
-const GAP_VH = 1.5;
+// The cascade, as fractions of the zone between the name and the links bar:
+// the resting step between items, the least gap between neighbours, and where
+// the active item's middle sits: above the zone's middle on the first item,
+// below it on the last. That drift is smaller than the step, so a drag moves
+// the whole list with the finger, as on desktop, while the list stays in the
+// zone, the far ends fading at its edges.
+const STEP = 0.19;
+const GAP = 0.02;
+const FIRST_AT = -0.22;
+const LAST_AT = 0.12;
+/** A finger drag never takes less than this (px) per item, however tight the cascade. */
+const MIN_TRAVEL = 48;
 
 // Moving between sections is the page nav's job (SiteChrome, across the top);
 // while it shows (drilled into a branch) the name block steps down to clear it.
 export default function MobileLayout({
-  items, activeIndex, arcView, arcKey, showNav,
-  onSelect, onHome,
+  items, pos, activeIndex, onTravel, arcView, arcKey, showNav,
+  onSelect, onFocusItem, onHome,
 }: MobileLayoutProps) {
   const isSections = arcView === "sections";
   const scale      = isSections ? SECTION_FONT_SIZES : FONT_SIZES;
-  // Tighter than before: with the non-active items now compact, a smaller
-  // base step packs them into a cohesive menu block instead of stranding
-  // them across the whole zone. The active item's height still expands its
-  // own local spacing via the height-aware walk below.
-  const baseStepVh = isSections ? 10 : 8.5;
 
-  // Measure each item so the cascade spaces by real rendered height
+  // Every item is drawn at the active size and scaled down with its distance
+  // from the active one, so it grows and shrinks smoothly under the finger.
+  // Measuring each at that size spaces the cascade by real rendered height
   // (multi-line title + company) instead of a fixed step, preventing overlap.
   const zoneRef  = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [heights, setHeights] = useState<number[]>([]);
-  const [zoneH, setZoneH] = useState(0);
+  const [box, setBox] = useState({ heights: [] as number[], zone: 0, vw: 0 });
 
-  // Read every item's rendered height (multi-line title + company) and the
-  // zone height. State only changes when a value actually changes, so this
-  // is safe to call on every render without looping.
+  // State only changes when a value actually changes, so this is safe to call often.
   const measure = useCallback(() => {
-    const next = itemRefs.current.map((el) => el?.offsetHeight ?? 0);
-    setHeights((prev) =>
-      prev.length === next.length && prev.every((h, i) => h === next[i]) ? prev : next
+    const heights = itemRefs.current.slice(0, items.length).map((el) => el?.offsetHeight ?? 0);
+    const zone = zoneRef.current?.clientHeight ?? 0;
+    const vw = window.innerWidth;
+    setBox((prev) =>
+      prev.zone === zone && prev.vw === vw && prev.heights.length === heights.length && prev.heights.every((h, i) => h === heights[i])
+        ? prev
+        : { heights, zone, vw },
     );
-    const z = zoneRef.current?.clientHeight ?? 0;
-    setZoneH((prev) => (prev === z ? prev : z));
-  }, []);
+  }, [items.length]);
 
-  // Re-measure *before paint* whenever the active item changes — every item's
-  // font size (and therefore height) changes with it, so the overlap walk
-  // below always runs on current heights. This is what guarantees no item
-  // ever overlaps its neighbour, at any title length, line count, or zoom.
-  useIsoLayout(() => { measure(); }, [measure, activeIndex, arcKey, items.length]);
+  useIsoLayout(() => { measure(); }, [measure, arcKey]);
 
   // Track external size changes: viewport resize, browser zoom, late font load.
   useEffect(() => {
@@ -107,22 +103,30 @@ export default function MobileLayout({
     };
   }, [measure, arcKey]);
 
-  // Variable anchor: active item's top edge drifts from near the top of the
-  // zone (first item) to near the bottom (last), keeping the zone filled.
-  const n = items.length;
-  const denom = Math.max(n - 1, 1);
-  const anchorVh = -25 + 35 * (activeIndex / denom);
-  const heightVh = (i: number) => (zoneH > 0 ? ((heights[i] ?? 0) / zoneH) * 100 : 0);
+  const geometry = useMemo<ArcGeometry>(() => {
+    const zone = box.zone || 560;
+    const vw = box.vw || 390;
+    const n = items.length;
+    const denom = Math.max(n - 1, 1);
+    const heights = items.map((_, i) => box.heights[i] ?? 0);
+    return {
+      heights,
+      sizes: scale.map((s) => sizePx(s, vw, zone)),
+      step: STEP * zone,
+      gap: GAP * zone,
+      // Variable anchor: the active item's middle drifts from above the zone's
+      // middle (first item) to below it (last), keeping the zone filled.
+      anchor: (k) => (FIRST_AT + (LAST_AT - FIRST_AT) * (k / denom)) * zone - heights[k] / 2,
+    };
+  }, [box, items, scale]);
 
-  // Expand the step only where a neighbour is tall enough to overlap.
-  const topEdges = new Array<number>(n);
-  topEdges[activeIndex] = anchorVh;
-  for (let i = activeIndex + 1; i < n; i++) {
-    topEdges[i] = topEdges[i - 1] + Math.max(baseStepVh, heightVh(i - 1) + GAP_VH);
-  }
-  for (let i = activeIndex - 1; i >= 0; i--) {
-    topEdges[i] = topEdges[i + 1] - Math.max(baseStepVh, heightVh(i) + GAP_VH);
-  }
+  // While this arc is the one on screen, a finger's drag is measured against its spacing.
+  useEffect(() => {
+    if (box.zone > 0) onTravel(Math.max(MIN_TRAVEL, travelPerItem(geometry)));
+  }, [box.zone, geometry, onTravel]);
+
+  // One layout per frame, shared by every item.
+  const place = useMemo(() => placer(geometry), [geometry]);
 
   return (
     <div
@@ -175,59 +179,32 @@ export default function MobileLayout({
           transition={{ duration: 0.3 }}
           className="flex-1 relative overflow-hidden"
           style={{
+            // Faded titles drop to 55% (the company line from 50% to 35%).
+            "--arc-fade": "45%",
+            "--arc-sub-fade": "15%",
             // Soft fade at the top/bottom so items entering & leaving the zone
             // read as intentional rather than abruptly clipped.
             maskImage:
               "linear-gradient(to bottom, transparent 0%, black 12%, black 86%, transparent 100%)",
             WebkitMaskImage:
               "linear-gradient(to bottom, transparent 0%, black 12%, black 86%, transparent 100%)",
-          }}
+          } as never}
         >
-          {items.map((item, i) => {
-            const dist      = i - activeIndex;
-            const absDist   = Math.abs(dist);
-            const titleSize    = scale[Math.min(absDist, scale.length - 1)];
-            const subtitleSize = scale[Math.min(absDist + 2, scale.length - 1)];
-            const yOffset   = topEdges[i];
-            const opacity   = absDist > 4 ? 0 : 1;
-            const isActive  = i === activeIndex;
-
-            return (
-              <motion.button
-                key={item.slug ?? item.label}
-                ref={(el) => { itemRefs.current[i] = el; }}
-                className="absolute group text-center"
-                data-pond-dim
-                style={{ top: "50%", left: "6vw", right: "6vw", paddingTop: "0.45rem", paddingBottom: "0.45rem" }}
-                initial={false}
-                animate={{ opacity, y: `${yOffset}vh`, x: 0 }}
-                transition={{ type: "spring", stiffness: 220, damping: 18, mass: 1 }}
-                onClick={() => onSelect(i)}
-              >
-                <span
-                  className={`font-display font-black uppercase italic tracking-tighter leading-[0.85] block transition-colors duration-300 break-words ${
-                    isActive ? "text-ink" : "text-ink/55"
-                  }`}
-                  style={{ fontSize: titleSize }}
-                >
-                  {item.label}
-                </span>
-                {/* Company line — always shown, slightly lighter than the
-                    title. Its height is measured, so the overlap-prevention
-                    walk below accounts for it on every item. */}
-                {item.subtitle && (
-                  <span
-                    className={`font-display font-black uppercase italic tracking-tighter leading-[0.85] block break-words ${
-                      isActive ? "text-ink/50" : "text-ink/35"
-                    }`}
-                    style={{ fontSize: subtitleSize, marginTop: "0.1rem" }}
-                  >
-                    {item.subtitle}
-                  </span>
-                )}
-              </motion.button>
-            );
-          })}
+          {items.map((item, i) => (
+            <Item
+              key={item.slug ?? item.label}
+              item={item}
+              i={i}
+              pos={pos}
+              place={place}
+              active={i === activeIndex}
+              titleSize={sizeCss(scale[0])}
+              subtitleSize={sizeCss(scale[2])}
+              buttonRef={(el) => { itemRefs.current[i] = el; }}
+              onSelect={onSelect}
+              onFocusItem={onFocusItem}
+            />
+          ))}
         </motion.div>
       </AnimatePresence>
 
@@ -250,5 +227,54 @@ export default function MobileLayout({
         <LinkRow compact />
       </motion.div>
     </div>
+  );
+}
+
+function Item({
+  item, i, pos, place, active, titleSize, subtitleSize, buttonRef, onSelect, onFocusItem,
+}: {
+  item: ArcItem;
+  i: number;
+  pos: MotionValue<number>;
+  place: (p: number) => ArcPlace[];
+  active: boolean;
+  titleSize: string;
+  subtitleSize: string;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onSelect: (i: number) => void;
+  onFocusItem: (i: number) => void;
+}) {
+  const y = useTransform(pos, (p) => place(p)[i]?.y ?? 0);
+  const scale = useTransform(pos, (p) => place(p)[i]?.scale ?? 1);
+  const dim = useTransform(pos, (p) => place(p)[i]?.dim ?? 1);
+
+  return (
+    <motion.button
+      ref={buttonRef}
+      className="arc-item absolute group cursor-pointer text-center"
+      data-pond-dim
+      aria-current={active ? "true" : undefined}
+      style={{ top: "50%", left: "6vw", right: "6vw", paddingTop: "0.45rem", paddingBottom: "0.45rem", y, scale, "--arc-dim": dim } as never}
+      onClick={() => onSelect(i)}
+      onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) onFocusItem(i); }}
+    >
+      <span
+        className="arc-title font-display font-black uppercase italic tracking-tighter leading-[0.85] block break-words"
+        style={{ fontSize: titleSize }}
+      >
+        {item.label}
+      </span>
+      {/* Company line — always shown, slightly lighter than the
+          title. Its height is measured, so the overlap-prevention
+          walk accounts for it on every item. */}
+      {item.subtitle && (
+        <span
+          className="arc-subtitle font-display font-black uppercase italic tracking-tighter leading-[0.85] block break-words"
+          style={{ fontSize: subtitleSize, marginTop: "0.1rem" }}
+        >
+          {item.subtitle}
+        </span>
+      )}
+    </motion.button>
   );
 }

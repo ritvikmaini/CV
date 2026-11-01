@@ -99,6 +99,53 @@ body {
   width: 100%;
 }
 
+/* The arc's titles fade with their distance from the active item: --arc-dim
+   runs 0 (active) to 1 (a step or more away), set every frame as the arc
+   moves, so an item brightens as it comes to the front. --arc-fade is how far
+   a faded title drops; a hover brings it halfway back. */
+@property --arc-hover {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.arc-item {
+  --arc-hover: 0;
+  transition: --arc-hover 0.3s;
+}
+
+@media (hover: hover) {
+  .arc-item:hover {
+    --arc-hover: 1;
+  }
+}
+
+.arc-title {
+  color: color-mix(in srgb, var(--ink) calc(100% - var(--arc-fade, 60%) * var(--arc-dim, 0) * (1 - 0.5 * var(--arc-hover))), transparent);
+}
+
+/* The orange rule under a hovered arc item, drawn out from the right. */
+.arc-rule {
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.3s ease;
+}
+
+@media (hover: hover) {
+  .arc-item:hover .arc-rule {
+    transform: scaleX(1);
+  }
+}
+
+/* A pressed item dips, so a tap answers at once even before its page opens. */
+.arc-item:active .arc-title {
+  opacity: 0.7;
+}
+
+.arc-subtitle {
+  color: color-mix(in srgb, var(--ink) calc(50% - var(--arc-sub-fade, 25%) * var(--arc-dim, 0) * (1 - 0.6 * var(--arc-hover))), transparent);
+}
+
 /* Small mono label — eyebrows, technical metadata, menus. */
 .mono-label {
   font-family: var(--font-mono);

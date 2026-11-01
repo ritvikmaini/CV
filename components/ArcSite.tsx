@@ -19,6 +19,7 @@ import { SITE_SECTIONS } from "@/components/pages/site";
 import SharkPond, { type PondHandle, type PondStats } from "@/components/pond/SharkPond";
 import { useTheme } from "@/components/theme";
 import { sections, experience, projects } from "@/lib/content";
+import { useArcScroll } from "@/components/useArcScroll";
 
 // Two-level arc:
 //  • "sections" (top / home)  → the five sections themselves
@@ -105,7 +106,6 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
   // The pond reacts to every arc step: the water surges against the scroll.
   const pondRef = useRef<PondHandle>(null);
   const [arcView,      setArcView]      = useState<ArcView>("sections");
-  const [activeIndex,  setActiveIndex]  = useState(0);
   const [openSection,  setOpenSection]  = useState<string | null>(null);
   const [aboutOpen,    setAboutOpen]    = useState(false);
   const [stats,        setStats]        = useState<PondStats>({ sharks: 0, food: 0 });
@@ -115,6 +115,17 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
     : arcView === "projects" ? PROJECTS_ARC
     : SECTIONS_ARC;
   const isAnyOpen = openSection !== null || aboutOpen;
+
+  // The arc's scroll (wheel, trackpad, touch, keys): `pos` is where the arc
+  // is, between items while it moves; `activeIndex` the item it rests on.
+  // Every crossing onto another item shoves the water the other way.
+  const arc = useArcScroll({
+    count: currentItems.length,
+    enabled: !isAnyOpen,
+    onStep: (dir, speed) => pondRef.current?.surge(-dir, Math.min(1.4, 0.7 + 0.1 * speed)),
+  });
+  const activeIndex = arc.index;
+  const setActiveIndex = arc.goTo;
   const page = aboutOpen ? "about"
     : openSection?.startsWith("exp-") ? "experience"
     : openSection?.startsWith("proj-") ? "projects"
@@ -208,142 +219,39 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
     }
   }, [openSection, aboutOpen, arcView]);
 
-  // Scroll-state refs persist across re-renders (never reset by setActiveIndex).
-  // The touch refs are load-bearing for live dragging: the scroll effect
-  // re-runs on every step (activeIndex change), so any per-gesture state kept
-  // in a local/useState would reset mid-drag and the next move would jump.
-  const wheelAccum  = useRef(0); // delta accumulated toward the next step (carries over)
-  const lastStepAt  = useRef(0); // timestamp of the last committed step
-  const lastWheelAt = useRef(0); // timestamp of the last wheel event (idle detection)
-  const touchAccum  = useRef(0); // finger travel accumulated toward the next step
-  const touchLastY  = useRef(0); // last touch Y, for per-move deltas (live dragging)
-
-  // The arc is the primary interaction — tuned for a smooth, playful scroll:
-  // a gentle nudge advances one item, a hard flick carries through several.
-  // The leftover delta is NOT zeroed on a step (only the consumed amount is
-  // subtracted), so total travel ≈ scroll distance ÷ STEP_DISTANCE.
-  const STEP_DISTANCE = 90;  // px of wheel delta per step (↑ = heavier / fewer)
-  const IDLE_RESET    = 130; // ms of silence → fresh gesture (drop leftover momentum)
-  const STEP_INTERVAL = 55;  // ms min between commits — paces a fast burst into a glide
-  const MAX_PER_EVENT = 2;   // most steps a single input event may fire (rest come next)
-  const TOUCH_STEP    = 120; // px of finger travel per step — stepped LIVE during a drag,
-                             // so a normal swipe ≈ one item and you see each step happen
-
-  // Scroll / swipe / keyboard cycles the arc without opening panels
+  // Escape closes a page (or steps back out of a branch); Enter or Space opens the active item.
   useEffect(() => {
-    const len = currentItems.length;
-    const clamp = (i: number) => Math.max(0, Math.min(len - 1, i));
-
-    // Advance `count` items in `dir` (±1) in a single render — the spring
-    // then glides (and bounces) straight to the destination.
-    const stepBy = (count: number, dir: number) => {
-      if (count <= 0) return;
-      setActiveIndex((prev) => clamp(prev + dir * count));
-      lastStepAt.current = Date.now();
-      // Scrolling down moves the arc up, so the water is pushed up with it.
-      pondRef.current?.surge(-dir, Math.min(1.4, 0.7 + 0.3 * count));
-    };
-
-    const handleWheel = (e: WheelEvent) => {
-      if (isAnyOpen) return;
-      const now = Date.now();
-
-      // Normalize delta units (Firefox can report lines/pages instead of pixels)
-      let dy = e.deltaY;
-      if (e.deltaMode === 1) dy *= 16;
-      else if (e.deltaMode === 2) dy *= window.innerHeight;
-
-      // A pause since the last event starts a fresh gesture; reversing
-      // direction is intentional. Either way, drop the leftover momentum.
-      if (now - lastWheelAt.current > IDLE_RESET) wheelAccum.current = 0;
-      if (wheelAccum.current !== 0 && Math.sign(dy) !== Math.sign(wheelAccum.current))
-        wheelAccum.current = 0;
-      lastWheelAt.current = now;
-      wheelAccum.current += dy;
-
-      if (now - lastStepAt.current < STEP_INTERVAL) return; // pace bursts into a glide
-
-      // Consume the accumulator in STEP_DISTANCE chunks (carry the remainder),
-      // so a gentle nudge yields one step and a hard flick yields several.
-      const dir = Math.sign(wheelAccum.current);
-      let n = 0;
-      while (Math.abs(wheelAccum.current) >= STEP_DISTANCE && n < MAX_PER_EVENT) {
-        wheelAccum.current -= dir * STEP_DISTANCE;
-        n++;
-      }
-      if (n > 0) stepBy(n, dir);
-    };
-
     const handleKey = (e: KeyboardEvent) => {
-      // Escape: close an open panel, or step back out of a branch to home.
       if (e.key === "Escape") {
         if (isAnyOpen) { setOpenSection(null); setAboutOpen(false); }
         else if (arcView !== "sections") handleHome();
         return;
       }
       if (isAnyOpen) return;
-      if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-        setActiveIndex((prev) => Math.min(prev + 1, len - 1));
-        pondRef.current?.surge(-1, 0.7);
-      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-        setActiveIndex((prev) => Math.max(prev - 1, 0));
-        pondRef.current?.surge(1, 0.7);
-      }
-      else if (e.key === "Enter" || e.key === " ")
+      // Space or Enter on a focused button is that button's own click.
+      if ((e.key === "Enter" || e.key === " ") && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) {
+        e.preventDefault();
         handleArcClickRef.current(activeIndex);
-    };
-
-    // Mobile: step LIVE as the finger moves (not at lift), so the arc tracks
-    // the drag. Each TOUCH_STEP of travel commits one step and carries the
-    // remainder — a normal swipe advances one item, a long drag several, with
-    // each step visible mid-drag so it never overshoots by surprise.
-    const handleTouchStart = (e: TouchEvent) => {
-      touchLastY.current = e.touches[0].clientY;
-      touchAccum.current = 0;
-    };
-    const handleTouchMove = (e: TouchEvent) => {
-      if (isAnyOpen) return;
-      const y = e.touches[0].clientY;
-      const dy = touchLastY.current - y; // finger up → positive → advance forward
-      touchLastY.current = y;
-      // Reversing direction is intentional → reset for an instant flip.
-      if (touchAccum.current !== 0 && Math.sign(dy) !== Math.sign(touchAccum.current))
-        touchAccum.current = 0;
-      touchAccum.current += dy;
-
-      const dir = Math.sign(touchAccum.current);
-      let n = 0;
-      while (Math.abs(touchAccum.current) >= TOUCH_STEP && n < MAX_PER_EVENT) {
-        touchAccum.current -= dir * TOUCH_STEP;
-        n++;
       }
-      if (n > 0) stepBy(n, dir);
     };
-    const handleTouchEnd = () => { touchAccum.current = 0; };
-
-    window.addEventListener("wheel",      handleWheel,      { passive: true });
-    window.addEventListener("keydown",    handleKey);
-    window.addEventListener("touchstart", handleTouchStart, { passive: true });
-    window.addEventListener("touchmove",  handleTouchMove,  { passive: true });
-    window.addEventListener("touchend",   handleTouchEnd);
-    return () => {
-      window.removeEventListener("wheel",      handleWheel);
-      window.removeEventListener("keydown",    handleKey);
-      window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchmove",  handleTouchMove);
-      window.removeEventListener("touchend",   handleTouchEnd);
-    };
-  }, [isAnyOpen, activeIndex, currentItems, arcView]);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  });
 
   return (
-    <div className="min-h-screen app-bg">
+    // On the home view every drag is the arc's (useArcScroll), so the browser
+    // mustn't pan, zoom or pull-to-refresh under it; a page lets touch scroll it again.
+    <div className="min-h-screen app-bg" style={{ touchAction: isAnyOpen ? undefined : "none" }}>
       {/* Paused under an overlay: it covers the page, so there's nothing to animate. */}
       <SharkPond ref={pondRef} theme={theme} paused={isAnyOpen} onStats={setStats} className="fixed inset-0 z-0 h-full w-full" />
 
       <Arc
         items={currentItems}
+        pos={arc.pos}
         activeIndex={activeIndex}
+        onTravel={arc.setTravel}
         onSelect={handleArcClick}
+        onFocusItem={arc.goTo}
         arcKey={arcView}
         variant={arcView === "experience" ? "experience" : arcView === "projects" ? "project" : "section"}
       />
@@ -360,7 +268,10 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
 
       <Mobile
         items={currentItems}
+        pos={arc.pos}
         activeIndex={activeIndex}
+        onTravel={arc.setTravel}
+        onFocusItem={arc.goTo}
         arcView={arcView}
         arcKey={arcView}
         showNav={arcView !== "sections"}

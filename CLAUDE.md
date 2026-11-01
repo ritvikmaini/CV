@@ -24,7 +24,9 @@ Single-page portfolio modelled on anshulchahar.com. Everything renders from one 
 
 ### Component map
 
-- `app/page.tsx` — sole state orchestrator + the scroll/keyboard/touch engine (see below).
+- `app/page.tsx` — renders `components/ArcSite.tsx`, the sole state orchestrator (see below).
+- `components/useArcScroll.ts` — the scroll engine: wheel, trackpad, touch and keys move one position along the arc (see "Scrolling").
+- `components/arc-motion.ts` — where every arc item sits at any position along the arc, shared by both arc components.
 - `app/layout.tsx` — loads the three `next/font` faces; `globals.css` maps them to Tailwind `font-*` utilities and defines the shared overlay/atmosphere classes.
 - `components/ArcNav.tsx` / `components/MobileLayout.tsx` — the arc, rendered twice (desktop / mobile); keep them in sync.
 - `components/HeroName.tsx` — the name block; **is the home button**.
@@ -51,12 +53,12 @@ Single-page portfolio modelled on anshulchahar.com. Everything renders from one 
 - **A project can attach 1–2 PDFs** via a `pdfs` array (PDFs only on projects). Each is `{ file, label, thumbnail? }`: `file` is a path under `public/` (e.g. `/thesis.pdf`); the card auto-renders the PDF's **first page** as the thumbnail (client-side, via pdf.js) — supply `thumbnail` (an image path under `public/`) only to override that. Clicking opens the PDF in a **new tab** (browser viewer / save), never a forced download. Until the `file` exists in `public/`, the card shows a clean document-glyph fallback. The card (`components/PdfCard.tsx`) is generic and reusable — e.g. for a future résumé viewer.
 - **A project can be a single write-up OR a sub-entry list.** For a list (e.g. Kaggle), give the project an `entries` array; each entry is `{ name, accuracy?, description?, links? }` where `accuracy` renders in the small "period"-style font (use it for a score/metric, not a date) and `links` are named: `{ label, href }`. A project with `entries` typically omits `period`/`stack`/`link`. See the Kaggle Challenges project for the shape.
 
-### State + the two-level arc (`page.tsx`)
+### State + the two-level arc (`ArcSite.tsx`)
 
-`app/page.tsx` is the sole orchestrator and owns all state:
+`components/ArcSite.tsx` is the sole orchestrator and owns all state:
 
 - `arcView` (`"sections"` | `"experience"` | `"projects"`) — what the arc lists. **Defaults to `sections`** (the home/top level).
-- `activeIndex` — the centred/highlighted arc item.
+- `activeIndex` — the item the arc rests on (from `useArcScroll`, which also owns `pos`, the arc's live position).
 - `openSection` / `aboutOpen` — which overlay (if any) is open.
 
 The arc is a **two-level hierarchy**, not a flat list:
@@ -69,36 +71,36 @@ Routing helpers: `openSectionId(id)` is the single dispatcher (modal vs page vs 
 
 ### The arc is rendered twice
 
-The same `currentItems` + `activeIndex` drive two presentational components that are mutually exclusive by breakpoint:
+The same `currentItems` + scroll position drive two presentational components that are mutually exclusive by breakpoint:
 
 - `components/ArcNav.tsx` — desktop, `hidden md:flex`, right-aligned big titles.
-- `components/MobileLayout.tsx` — `md:hidden`, centred, includes the name/nav/links inline.
+- `components/MobileLayout.tsx` — `md:hidden`, centred, includes the name/links inline.
 
-Two shared layout tricks — **if you touch one component, mirror it in the other:**
+Both draw every item from **`pos`**, a Framer `MotionValue` that holds a position along the arc which can fall *between* items (`1.4` = 40% of the way from the second item to the third), so the arc follows a finger or a trackpad continuously. The layout maths is shared in **`components/arc-motion.ts`** (`placeAt`); each component only supplies its geometry. **If you touch one component, mirror it in the other.**
 
-- **Variable anchor:** the active item's vertical anchor drifts from above-centre (first item) to below-centre (last item) as a function of `activeIndex / (items.length - 1)`, so the cascade always fills the viewport instead of stranding half of it empty.
-- **Height-aware spacing (overlap prevention):** items are absolutely positioned, but the step between them is **not fixed**. Each item is measured (refs + `ResizeObserver`, stored in `heights`/`vh`|`zoneH` state), and the gap to a neighbour is `max(baseStepVh, neighbourHeightVh + GAP_VH)`. So normal single-line items keep the generous base step, but a tall item (multi-line title + a `subtitle`/company line) expands *only its local* spacing — guaranteeing no overlap at any font size or line count. Positions (`topEdges[]`) are computed by walking outward from the active item. First render (heights unmeasured) falls back to the base step, so SSR/first paint matches the old uniform look; the refinement is a client-only update (no hydration mismatch).
+- **Items are drawn at the active size and scaled down** (transform `scale`) with their distance from the active one, so they grow and shrink smoothly mid-scroll. Each is measured once at that size (refs + `ResizeObserver`). Text brightness follows `--arc-dim` (0 active → 1 a step away), a CSS variable set every frame; the colours themselves live in `globals.css` (`.arc-title`, `.arc-subtitle`, `--arc-fade`).
+- **Variable anchor:** the active item's anchor drifts from above-centre (first item) to below-centre (last item), so the cascade fills the viewport instead of stranding half of it empty.
+- **Height-aware, even spacing (overlap prevention):** neighbours are laid out edge to edge with the **same gap** between every pair (the step less a typical item's height, never below `GAP`). A tall item (wrapped title + company line) pushes its neighbours out instead of overlapping them, and the big active title doesn't crowd the ones beside it.
+- **Between two items**, every item glides from its place in one resting layout to its place in the next; past either end the end's layout moves on (rubber band or spring overshoot).
+- **Desktop on a tall window** (portrait tablet): titles size by the window's height (`TALL`) and the step is capped at `STEP_PER_TITLE` × the active title's height, so a tall screen doesn't strand small titles a third of a screen apart. On landscape windows the 26vh step is the smaller, so laptops and monitors are unaffected.
+- **Mobile geometry** is in fractions of the zone between the name and the links bar (`STEP`, `FIRST_AT`, `LAST_AT`): the anchor's drift is smaller than the step, so a drag visibly moves the list with the finger while all four sections stay in the zone, the far ends fading at its edges.
+
+Each component reports how far its items move for one step (`onTravel`); the scroll engine measures drags against it.
 
 `ArcNav`'s full-screen container is `pointer-events-none` with `pointer-events-auto` re-enabled on each arc button — otherwise it sits above the name (`z-30` vs `z-10`) and silently swallows clicks meant for the home button.
 
-### Scrolling: structure & smoothness (`page.tsx` useEffect)
+### Scrolling (`components/useArcScroll.ts`)
 
-This is the heart of the site's feel. **There is no native page scroll** (`body { overflow: hidden }`); a gentle scroll advances one arc item, a hard flick carries through several. Read this before touching anything scroll-related.
+This is the heart of the site's feel. **There is no native page scroll** (`body { overflow: hidden }`). Every input moves `pos`; when an input lets go, a **spring** (`SPRING`, slightly underdamped for a small bounce) carries it to a whole item. Listeners are bound once on `window`; all per-gesture state lives in their closure, so nothing resets mid-gesture. All inputs pass through while a page is open (`enabled`).
 
-**Model — a carry-over delta accumulator (velocity-proportional).** Wheel `deltaY` accumulates into `wheelAccum` (a `useRef`); each whole `STEP_DISTANCE` chunk it contains commits one step, and only the *consumed* amount is subtracted (the remainder carries forward — it is **not** zeroed on a step). So total travel ≈ scroll distance ÷ `STEP_DISTANCE`: a nudge moves one item, a hard flick moves many. Steps are applied via `stepBy(count, dir)` in a single render so the spring glides straight to the destination.
-
-**State must be refs, not state/locals.** `wheelAccum`, `lastStepAt`, `lastWheelAt` are all `useRef`. This is load-bearing: the listener effect re-runs whenever `activeIndex` (and `arcView`) changes, so any throttle kept in a local/`useState` would be reset on every step — the original bug where one scroll shot to the end. Keep them refs.
-
-**Feel levers (all in `page.tsx`, documented inline):**
-- `STEP_DISTANCE` (px, 90) — delta consumed per single step. ↑ = heavier / fewer steps, ↓ = lighter / more steps. This is the main "how many items per flick" dial.
-- `STEP_INTERVAL` (ms, 55) — minimum time between commits; paces a fast burst into a visible glide instead of an instant teleport. (Also the touch tap-cooldown.)
-- `MAX_PER_EVENT` (2) — most steps a single wheel event may fire; the rest come from following events, keeping even a huge single delta controlled.
-- `IDLE_RESET` (ms, 130) — silence longer than this drops the leftover accumulator, so a fresh gesture doesn't inherit stale momentum.
-- A **direction flip** (sign of `deltaY` vs `wheelAccum`) also zeroes the accumulator, so reversing is instant.
-- `deltaMode` is normalized (Firefox reports lines/pages, not px → `×16` / `×innerHeight`).
-- The glide + **bounce** between positions is the **Framer spring** on each arc item (`stiffness: 220, damping: 18, mass: 1` — slightly underdamped for a playful overshoot, mirrored in both arc components). Keep the overshoot moderate: a wilder bounce (much lower damping) can transiently shrink the gap between neighbours enough to overlap — the height-aware spacing only guarantees the *steady-state* gap.
-
-**Touch is stepped LIVE during the drag** (in `touchmove`, not at `touchend`), so the arc tracks the finger as it moves. Each `TOUCH_STEP` (px, 120) of travel commits one step and carries the remainder — a normal swipe ≈ one item, a long drag several. `touchAccum`/`touchLastY` **must be refs** (the effect re-runs on every step; a local would reset mid-drag → next move jumps). The mobile container sets `touch-action: none` so the browser's pan/overscroll doesn't fight the drag (taps still fire). **Keyboard:** arrows step one; `Enter`/`Space` activate via a live `handleArcClickRef`; `Escape` closes/exits. All inputs bail early when an overlay is open (`isAnyOpen`).
+- **Touch:** the arc follows the finger directly (`MIN_TOUCH` of the screen's height per item, at least). On release, the speed over the last `SPEED_WINDOW` carries it on (`CARRY`) to the nearest item; a flick (`FLICK` px/s) never lands back where the drag began, so even a short quick flick moves one item; a casual swipe moves one, a long or hard one more. A finger held still before lifting (`STILL`) has no flick. Taps (under `SLOP`) never move it, and a tap that catches the arc mid-glide finishes the glide. Past either end the arc stretches like iOS's rubber band (`STRETCH`).
+- **Trackpad:** a gesture's events drag the arc 1:1, like scrolling a page. The fingers lifting is detected by the **inertia** the system then sends: Chrome 151+ marks it (`WheelEvent.momentum`, trusted once one event has been seen marked); elsewhere (Safari, Firefox) by a **spike** (one event far bigger than the fingers' last few) or a steady **fade** (falling deltas). There the arc springs to an item — at most one past where the fingers left it — and ignores the rest of the inertia (**coast**). A new swipe during the coast is caught when deltas grow again or turn back. A drag that just stops settles after `SETTLE_GAP`. Per-event deltas are capped (`MAX_DELTA`); a graze under `WHEEL_FLICK_MIN` goes nowhere.
+- **Mouse wheel:** every notch is one item, however small its delta (a slow notch on a Mac is only 4px). Chrome/Edge are recognised by the legacy `wheelDeltaY` (whole multiples of 120, unlike a trackpad's −3×`deltaY`), Firefox by `deltaMode` (read **before** `deltaY`, or Firefox reports pixels). Safari can't be told apart, so a gesture whose first event stands alone for `NOTCH_WAIT` is taken as a notch.
+- **Ignored:** pinch-zoom (`ctrlKey` wheel), sideways swipes, inertia left over from scrolling a page that has since closed.
+- **Keys:** arrows and Page Up/Down step one, Home/End jump to the ends, `Enter`/`Space` open the active item (in `ArcSite`), `Escape` closes a page. Keyboard focus on an item brings it to the front.
+- A step against either end **bumps** the arc past it and back. With `prefers-reduced-motion`, the spring never overshoots and there is no bump.
+- The pond **surges** whenever the arc crosses onto another item (`onStep`).
+- The home view sets `touch-action: none` on the whole site (`ArcSite`), so the browser never pans, zooms or pulls-to-refresh under a drag; with a page open, touch scrolls the page.
 
 ### Overlays
 
