@@ -13,7 +13,9 @@
 //  • Keys: arrows, Page Up/Down, Home, End.
 //
 // A notch, a key or a flick against either end bumps the arc past it and
-// back, so the end is felt rather than silently swallowed.
+// back, so the end is felt rather than silently swallowed. A wheel or trackpad
+// drag that keeps pushing past an end springs back to it as soon as it's
+// clearly past, and the rest of that push is ignored.
 //
 // Every per-gesture value lives in the listeners' closure: they're bound once
 // for the life of the page, so nothing resets mid-gesture.
@@ -59,6 +61,10 @@ const MAX_DELTA = 40;
 const WHEEL_FLICK = 250;
 /** …once the drag has moved this far (px): a graze of the trackpad goes nowhere. */
 const WHEEL_FLICK_MIN = 14;
+/** A drag pushed this far (items, before the rubber band) past either end springs back to it at once, rather than holding the arc stretched while a wheel spins on. */
+const PUSH_PAST = 0.4;
+/** After that, scrolling on the same way is ignored until it pauses this long (ms): a free-spinning wheel winds down over seconds, in ever sparser events. */
+const WALL_GAP = 400;
 
 export interface ArcScroll {
   /** Where the arc is: 0 = the first item active, fractions while it moves between items. */
@@ -247,6 +253,8 @@ export function useArcScroll({
       rising: 0,
       /** The browser has marked an event as inertia (Chrome 151+), so its marks can be trusted. */
       marks: false,
+      /** The coast began at an end the gesture pushed past (see WALL_GAP). */
+      pinned: false,
       timer: 0 as ReturnType<typeof setTimeout> | 0,
     };
     const clearTimer = () => { if (wheel.timer) clearTimeout(wheel.timer); wheel.timer = 0; };
@@ -263,9 +271,20 @@ export function useArcScroll({
       wheel.samples.push({ t, v: step });
       wheel.sizes.push(Math.abs(d));
       if (wheel.samples.length > 24) { wheel.samples.shift(); wheel.sizes.shift(); }
-      pos.set(stretch(wheel.startPos + wheel.sum / wheelUnit()));
+      const raw = wheel.startPos + wheel.sum / wheelUnit();
+      pos.set(stretch(raw));
       clearTimer();
+      const end = Math.max(0, Math.min(last(), raw));
+      if (Math.abs(raw - end) > PUSH_PAST) { atWall(end, Math.sign(raw - end)); return; }
       wheel.timer = setTimeout(() => release(false), SETTLE_GAP);
+    };
+
+    /** Pushed well past an end (a wheel still spinning, a hand that keeps going): spring back now, and ignore the rest of the push. */
+    const atWall = (end: number, dir: number) => {
+      wheel.mode = "coast";
+      wheel.pinned = true;
+      wheel.coastDir = dir;
+      settle(end, 0);
     };
 
     /** The fingers have lifted (`coast`: inertia follows) or stopped: spring to an item. */
@@ -278,6 +297,7 @@ export function useArcScroll({
       const flick = Math.abs(speed) >= WHEEL_FLICK && Math.abs(wheel.sum) >= WHEEL_FLICK_MIN;
       const to = landing(p, flick ? v : 0, Math.round(wheel.startPos), flick, 1);
       wheel.mode = coast ? "coast" : "idle";
+      wheel.pinned = false;
       wheel.coastDir = Math.sign(wheel.sum);
       wheel.coastLast = Infinity;
       wheel.rising = 0;
@@ -317,10 +337,13 @@ export function useArcScroll({
       wheel.lastAt = t;
 
       // A notch the browser marks as one: lines (Firefox), or the legacy wheelDeltaY in whole
-      // notches of 120 without the trackpad's −3 × deltaY (Chrome, Edge).
+      // notches of 120 (Chrome, Edge). A trackpad's legacy value is −3 × deltaY cut to a whole
+      // number (Safari's deltas can be fractional, so 40.3px reads 120): near that, it's a
+      // trackpad, and an event in the middle of a trackpad drag is never a notch.
       const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+      const trackpadLike = !!legacy && Math.abs(Math.abs(legacy) - Math.abs(raw) * 3) < 3;
       const isNotch =
-        mode !== 0 || (!!legacy && legacy % 120 === 0 && Math.abs(legacy) !== Math.round(Math.abs(raw) * 3));
+        mode !== 0 || (!!legacy && legacy % 120 === 0 && !trackpadLike && wheel.mode !== "drag");
       if (isNotch) { notch(dir); return; }
 
       // Chrome 151+ marks inertia. The property can exist on a platform that never sets it,
@@ -330,11 +353,13 @@ export function useArcScroll({
 
       if (wheel.mode === "coast") {
         // Inertia only ever fades: deltas that turn back or grow again are a hand on the trackpad.
+        // Against an end, only turning back or a pause counts: anything else just pushes into it.
         const size = Math.abs(d);
         wheel.rising = size > wheel.coastLast ? wheel.rising + 1 : 0;
-        const fresh =
-          gap > GESTURE_GAP ||
-          (wheel.marks ? !momentum : dir !== wheel.coastDir || size >= wheel.coastLast + 3 || wheel.rising >= 2);
+        const fresh = wheel.pinned
+          ? gap > WALL_GAP || dir !== wheel.coastDir
+          : gap > GESTURE_GAP ||
+            (wheel.marks ? !momentum : dir !== wheel.coastDir || size >= wheel.coastLast + 3 || wheel.rising >= 2);
         wheel.coastLast = size;
         if (!fresh) return;
         wheel.mode = "idle";
@@ -360,12 +385,13 @@ export function useArcScroll({
         wheel.samples = [];
         wheel.sizes = [];
         dragBy(wheel.first.t, wheel.first.d);
+        if (wheel.mode !== "drag") return; // that alone pushed it against an end
       }
 
       // Dragging. The fingers lifted if the browser says inertia has begun, or it looks like it has.
       if (momentum || (!wheel.marks && spike(gap, d))) { release(true); return; }
       dragBy(t, d);
-      if (!wheel.marks && fading()) release(true);
+      if (wheel.mode === "drag" && !wheel.marks && fading()) release(true);
     };
 
     // ── Keys ──
