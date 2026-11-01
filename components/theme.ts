@@ -3,7 +3,7 @@
 // script in app/layout.tsx. That attribute *is* the store: this hook just
 // subscribes to it, so every reader (toggle, shark pond) stays in step with no
 // provider, and the CSS tokens in globals.css switch with it.
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 export type Theme = "dark" | "light";
 
@@ -17,6 +17,11 @@ const read = (): Theme => (document.documentElement.dataset.theme === "light" ? 
 
 export function useTheme() {
   const theme = useSyncExternalStore(subscribe, read, () => "dark" as Theme);
+  // The browser's own toolbar (theme-color) takes the page's colour.
+  useEffect(() => {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
+  }, [theme]);
   const toggle = useCallback(() => {
     const next: Theme = read() === "light" ? "dark" : "light";
     document.documentElement.dataset.theme = next;

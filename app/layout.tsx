@@ -40,9 +40,10 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-// Runs before first paint so the page never flashes the wrong theme: the
-// visitor's stored choice, else their OS preference. Mirrors ThemeProvider.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="dark"}`;
+// Runs before first paint so the page never flashes the wrong theme. Dark
+// unless the visitor has chosen light with the toggle (the OS setting doesn't
+// count). Mirrors components/theme.ts.
+const THEME_SCRIPT = `var t="dark";try{if(localStorage.getItem("theme")==="light")t="light"}catch(e){}document.documentElement.dataset.theme=t`;
 
 export const metadata: Metadata = {
   title: "Ritvik Maini",
@@ -58,10 +59,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#12110f" },
-    { media: "(prefers-color-scheme: light)", color: "#f3f1ec" },
-  ],
+  // The browser's toolbar colour: dark, like the default theme; useTheme
+  // repaints it when light is chosen.
+  themeColor: "#12110f",
 };
 
 export default function RootLayout({

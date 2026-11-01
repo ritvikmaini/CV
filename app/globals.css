@@ -12,8 +12,8 @@
 }
 
 /* Palette — two themes on one set of tokens. `data-theme` on <html> is set
-   before first paint by the inline script in layout.tsx (stored choice, else
-   the OS preference). The shark pond reads these same tokens, so canvas and
+   before first paint by the inline script in layout.tsx: dark, unless the
+   visitor has chosen light with the toggle. The shark pond reads these same tokens, so canvas and
    page always agree. Orange is the only accent and is used sparingly: hover
    rules, active markers, eyebrows, the sharks' markings — never body text.
    --pond-food is the warmer amber of the food thrown into the pond. */
