@@ -276,6 +276,8 @@ export class World {
   private nextCircleAt = 3;
   /** Page content the sharks steer around, in canvas space. */
   avoid: Box[] = [];
+  /** How fast sharks cruise, 1 = as designed; a phone-sized pond swims slower. */
+  pace = 1;
 
   /** Fish neighbourhood radius; the spatial hash bucket size matches it. */
   private perception = 60;
@@ -566,6 +568,13 @@ export class World {
         vy: Math.sin(a) * drift,
       });
     }
+  }
+
+  /** A single pellet set down at (x, y) with a small ring and no splash: the feeding demonstration. */
+  drop(x: number, y: number) {
+    if (this.pellets.length >= MAX_PELLETS) return;
+    this.ripples.push({ x, y, born: this.time, strength: 0.25 });
+    this.pellets.push({ x, y, born: this.time, landAt: 0.3, landed: false, vx: 0, vy: 0 });
   }
 
   /**
@@ -1138,7 +1147,7 @@ export class World {
         (hunting && closing > 0.25) || urgency > 0.35 || leaving || time < sh.burstUntil;
       sh.beat += ((bursting ? 1 : 0) - sh.beat) * Math.min(1, dt * 3);
       sh.rush = Math.max(0, sh.rush - dt * 0.6);
-      const cruise = 12 + L * 0.05;
+      const cruise = (12 + L * 0.05) * this.pace;
       const target =
         fleeing
           ? cruise * 3.2

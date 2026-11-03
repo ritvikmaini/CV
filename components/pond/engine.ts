@@ -9,6 +9,13 @@ import { AsciiRenderer, type PondPalette } from "./renderer";
 import { World, type Box, type Roster } from "./world";
 
 const STEP = 1 / 60;
+/** A pond smaller than this (px², either orientation) is a phone's: calmer. */
+const PHONE_AREA = 0.5e6;
+/** A phone pond's cruising speed and its surge on each arc step, against desktop's. */
+const PHONE_PACE = 0.78;
+const PHONE_SURGE = 0.6;
+/** Seconds of pond time before the once-a-visit feeding demonstration. */
+const DEMO_AT = 4.5;
 const MAX_STEPS = 4;
 /** Re-measure page content this often, in frames: often enough to follow the arc's springs. */
 const MEASURE_EVERY = 6;
@@ -84,6 +91,7 @@ export class OceanEngine {
   private disposed = false;
   private reported: PondStats = { sharks: -1, food: -1 };
   private lastPointerAt = 0;
+  private demoDone = false;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -145,7 +153,7 @@ export class OceanEngine {
   /** Shove the water up (-1) or down (+1); the arc calls this on every scroll step. */
   surge(dir: number, strength = 1) {
     if (this.paused || this.reducedMotion.matches) return;
-    this.world.surge(dir, strength);
+    this.world.surge(dir, strength * (this.world.pace < 1 ? PHONE_SURGE : 1));
   }
 
   private resize() {
@@ -154,6 +162,7 @@ export class OceanEngine {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.resize(rect.width, rect.height, dpr);
     this.world.resize(rect.width, rect.height, this.renderer.cellWidth, this.renderer.cellHeight);
+    this.world.pace = rect.width * rect.height < PHONE_AREA ? PHONE_PACE : 1;
     this.measureContent();
     if (this.reducedMotion.matches || this.paused) this.drawStill();
   }
@@ -190,6 +199,7 @@ export class OceanEngine {
     }
     if (steps === MAX_STEPS) this.acc = 0;
     if (++this.frames % MEASURE_EVERY === 0) this.measureContent();
+    if (!this.demoDone && this.world.time > DEMO_AT) this.demoFeed();
     this.renderer.render(this.world, dt);
     this.report();
     this.raf = requestAnimationFrame(this.frame);
@@ -214,6 +224,28 @@ export class OceanEngine {
     this.measureContent();
     this.renderer.render(this.world, STEP);
     this.report();
+  }
+
+  /**
+   * Once a visit, a few seconds in, one pellet drops in open water just ahead
+   * of a shark and it takes it: the only hint that the water can be fed. A
+   * visitor who feeds first never sees it.
+   */
+  private demoFeed() {
+    this.demoDone = true;
+    const { width, height, avoid } = this.world;
+    const pad = 24;
+    const clear = (x: number, y: number) =>
+      x > pad && y > pad && x < width - pad && y < height - pad &&
+      !avoid.some((b) => x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad);
+    const sharks = this.world.sharks.filter((sh) => !sh.leaving && sh.kind !== "orca");
+    for (const sh of sharks.sort((a, b) => Number(a.young) - Number(b.young))) {
+      for (const ahead of [0.9, 0.7, 1.2]) {
+        const x = sh.nodes[0] + Math.cos(sh.heading) * sh.length * ahead;
+        const y = sh.nodes[1] + Math.sin(sh.heading) * sh.length * ahead;
+        if (clear(x, y)) return this.world.drop(x, y);
+      }
+    }
   }
 
   private onMotionPreference = () => {
@@ -256,6 +288,7 @@ export class OceanEngine {
     const { x, y, inside } = this.toLocal(e);
     if (!inside) return;
     this.world.feed(x, y);
+    this.demoDone = true;
     this.report();
   };
 

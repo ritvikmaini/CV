@@ -49,7 +49,7 @@ const ADULTS: SharkKind[] = ["classic", "hammerhead", "tiger", "mako", "classic"
  * How many sharks a pond of this size holds, by its area in either
  * orientation (so a phone turned sideways keeps a phone's count):
  *
- *   phone       (< 0.5 MP)  3 sharks + the orca                 = 4
+ *   phone       (< 0.5 MP)  a classic, a hammerhead, a young classic + the orca = 4
  *   tablet      (< 1 MP)    3 sharks + 1 young + the orca       = 5
  *   laptop      (< 1.6 MP)  4 sharks + 1 young + the orca       = 6
  *   large       (< 2.2 MP)  5 sharks + 1 young + the orca       = 7
@@ -61,8 +61,17 @@ const ADULTS: SharkKind[] = ["classic", "hammerhead", "tiger", "mako", "classic"
  */
 export function defaultSharks(width: number, height: number): SharkSpec[] {
   const mp = (width * height) / 1e6;
+  // A phone's pond is a small, calm family.
+  if (mp < 0.5) {
+    return [
+      { kind: "classic", size: 1 },
+      { kind: "hammerhead", size: 0.88 },
+      { kind: "orca", size: 0.96 },
+      { kind: "classic", size: 0.46, young: true },
+    ];
+  }
   const grown = mp < 1.6 ? (mp < 1 ? 3 : 4) : 5;
-  const young = mp < 0.5 ? 0 : mp < 2.2 ? 1 : 2;
+  const young = mp < 2.2 ? 1 : 2;
   return [
     ...ADULTS.slice(0, grown).map((kind, i) => ({ kind, size: i === 0 ? 1 : 0.86 + ((i * 0.37) % 1) * 0.14 })),
     { kind: "orca" as const, size: 0.96 },
