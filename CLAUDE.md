@@ -14,6 +14,8 @@ npm run build   # static export → ./out  (this is what CI deploys)
 npm run lint    # eslint (flat config, eslint-config-next)
 ```
 
+Testing on a phone: `npx next dev -H 0.0.0.0` and open the Mac's LAN address. If the page stays black, that address is missing from `allowedDevOrigins` (`next.config.ts`): Next 16 blocks the dev connection for other origins and the page never hydrates.
+
 There is no test suite. `npm start` is unused — the site is a **static export**, not a running server.
 
 Tailwind v4 quirk: newly added spacing/utility classes sometimes don't take effect until the dev server is restarted. The codebase works around this by using **inline `style={{ ... }}`** for spacing that needs to be reliable (see `SectionPanel.tsx`, `HeroName.tsx`). Follow that pattern rather than fighting the class cache.
@@ -76,7 +78,7 @@ Routing helpers: `openSectionId(id)` is the single dispatcher (modal vs page vs 
 The same `currentItems` + scroll position drive two presentational components that are mutually exclusive by breakpoint:
 
 - `components/ArcNav.tsx` — desktop, `hidden md:flex`, right-aligned big titles.
-- `components/MobileLayout.tsx` — `md:hidden`, centred, includes the name/links inline.
+- `components/MobileLayout.tsx` — `md:hidden`, the phone: right-aligned titles on a gentle curve (hub off the right edge), the name and links bottom-left as on desktop. Curve strength is the one-word `CURVE` preset (`softer` | `subtle`, values in `CURVES`, `arc-motion.ts`); in dev, `?curve=` overrides it. Each title's tap area hugs the word (≥44px, `.arc-hit`), so taps beside it feed the pond. Phone pages end with the links row too (`pages/PageLinks.tsx`).
 
 Both draw every item from **`pos`**, a Framer `MotionValue` that holds a position along the arc which can fall *between* items (`1.4` = 40% of the way from the second item to the third), so the arc follows a finger or a trackpad continuously. The layout maths is shared in **`components/arc-motion.ts`** (`placeAt`); each component only supplies its geometry. **If you touch one component, mirror it in the other.**
 
@@ -85,7 +87,7 @@ Both draw every item from **`pos`**, a Framer `MotionValue` that holds a positio
 - **Height-aware, even spacing (overlap prevention):** neighbours are laid out edge to edge with the **same gap** between every pair (the step less a typical item's height, never below `GAP`). A tall item (wrapped title + company line) pushes its neighbours out instead of overlapping them, and the big active title doesn't crowd the ones beside it.
 - **Between two items**, every item glides from its place in one resting layout to its place in the next; past either end the end's layout moves on (rubber band or spring overshoot).
 - **Desktop on a tall window** (portrait tablet): titles size by the window's height (`TALL`) and the step is capped at `STEP_PER_TITLE` × the active title's height, so a tall screen doesn't strand small titles a third of a screen apart. On landscape windows the 26vh step is the smaller, so laptops and monitors are unaffected.
-- **Mobile geometry** is in fractions of the zone between the name and the links bar (`STEP`, `FIRST_AT`, `LAST_AT`): the anchor's drift is smaller than the step, so a drag visibly moves the list with the finger while all four sections stay in the zone, the far ends fading at its edges.
+- **Mobile geometry** is in fractions of the zone above the name (`STEP`, `FIRST_AT`, `LAST_AT`): the anchor's drift is smaller than the step, so a drag visibly moves the list with the finger while all four sections stay in the zone, the far ends fading at its edges.
 
 Each component reports how far its items move for one step (`onTravel`); the scroll engine measures drags against it.
 
