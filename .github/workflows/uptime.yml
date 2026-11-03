@@ -1,0 +1,80 @@
+name: Uptime & TLS
+
+# External watchdog for ritvikmaini.com.
+#
+# Why this exists: on 2026-08-31 the site went down silently and stayed down.
+# The GitHub Pages origin certificate expired, Cloudflare (Full (strict))
+# rejected it, and every visitor got an HTTP 526 "Invalid SSL certificate".
+# Nothing alerted, because the *edge* certificate was perfectly healthy — only
+# the response status revealed the failure. So the status check below is the
+# primary signal; the certificate check is a second line of defence.
+#
+# This must run outside Cloudflare to be meaningful: a check that shares
+# infrastructure with the thing it monitors goes blind at exactly the wrong time.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Site serves real content over HTTPS
+        run: |
+          set -uo pipefail
+          code=000
+          for i in 1 2 3; do
+            code=$(curl -sS -o body.html -w '%{http_code}' --max-time 20 \
+                     https://ritvikmaini.com/ 2>/dev/null || echo 000)
+            [ "$code" = "200" ] && break
+            echo "attempt $i: HTTP $code — retrying"
+            sleep 15
+          done
+          if [ "$code" != "200" ]; then
+            echo "::error::ritvikmaini.com returned HTTP $code (526 = Cloudflare cannot validate the origin certificate)"
+            exit 1
+          fi
+          # A 200 carrying the wrong body is still an outage.
+          grep -qi 'ritvik' body.html || {
+            echo "::error::HTTP 200 but the page body is not the CV"
+            exit 1
+          }
+          echo "OK: HTTP 200 with expected content"
+
+      - name: Tracked redirect still routes
+        run: |
+          set -uo pipefail
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
+                   https://ritvikmaini.com/github 2>/dev/null || echo 000)
+          if [ "$code" != "302" ]; then
+            echo "::error::/github returned HTTP $code, expected 302 — click tracking is down"
+            exit 1
+          fi
+          echo "OK: /github redirects"
+
+      - name: Certificate has comfortable runway
+        run: |
+          set -uo pipefail
+          end=$(echo | openssl s_client -connect ritvikmaini.com:443 \
+                  -servername ritvikmaini.com 2>/dev/null \
+                | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+          if [ -z "$end" ]; then
+            echo "::error::could not read the TLS certificate"
+            exit 1
+          fi
+          days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+          echo "certificate expires $end ($days days away)"
+          if [ "$days" -lt 21 ]; then
+            echo "::error::certificate expires in $days days — renewal is not keeping up"
+            exit 1
+          fi
+          echo "OK: $days days of runway"
