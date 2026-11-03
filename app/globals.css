@@ -84,19 +84,6 @@ body {
   background: var(--bg);
 }
 
-/* Fine film grain — fixed, non-interactive, blended over everything but
-   the foreground content. Low opacity keeps it a texture, not noise. */
-.grain {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-
 .link-underline {
   position: relative;
 }
@@ -212,16 +199,6 @@ body {
   position: fixed;
   top: clamp(1.5rem, 4vh, 2.5rem);
   right: clamp(1.5rem, 5vw, 4rem);
-}
-
-/* Terminal-style caret. */
-@keyframes caret-blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
-.caret-blink {
-  animation: caret-blink 1.1s step-end infinite;
 }
 
 /* Respect users who ask for less motion: neutralise CSS transitions and

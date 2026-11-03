@@ -4,19 +4,12 @@ import { motion, AnimatePresence, useTransform, type MotionValue } from "framer-
 import { profile } from "@/lib/content";
 import CurveSwitch, { useCurvePreset } from "./CurveSwitch";
 import LinkRow from "./LinkRow";
-import { CURVES, placer, sizeCss, sizePx, travelPerItem, type ArcGeometry, type ArcPlace, type CurvePreset, type FontSize } from "./arc-motion";
+import type { ArcView } from "./ArcSite";
+import { CURVES, placer, sizeCss, sizePx, travelPerItem, type ArcGeometry, type ArcItem, type ArcPlace, type CurvePreset, type FontSize } from "./arc-motion";
 
 // useLayoutEffect on the client, useEffect on the server (avoids the SSR
 // warning while still measuring before paint in the browser).
 const useIsoLayout = typeof window !== "undefined" ? useLayoutEffect : useEffect;
-
-type ArcView = "sections" | "experience" | "projects";
-
-interface ArcItem {
-  label: string;
-  subtitle?: string;
-  slug?: string;
-}
 
 export interface MobileLayoutProps {
   items: ArcItem[];
@@ -32,8 +25,6 @@ export interface MobileLayoutProps {
   onSelect: (i: number) => void;
   onFocusItem: (i: number) => void;
   onHome: () => void;
-  onAbout: () => void;
-  onNavigate: (section: string) => void;
 }
 
 // Role and location live on the About page, as on desktop.

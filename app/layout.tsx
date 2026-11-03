@@ -45,15 +45,16 @@ const geistMono = Geist_Mono({
 // count). Mirrors components/theme.ts.
 const THEME_SCRIPT = `var t="dark";try{if(localStorage.getItem("theme")==="light")t="light"}catch(e){}document.documentElement.dataset.theme=t`;
 
+const DESCRIPTION =
+  "AI Engineer studying AI & ML at TU Darmstadt. Forecasting, machine learning, and data systems.";
+
 export const metadata: Metadata = {
   title: "Ritvik Maini",
-  description:
-    "AI Engineer studying AI & ML at TU Darmstadt. Forecasting, machine learning, and data systems.",
+  description: DESCRIPTION,
   authors: [{ name: "Ritvik Maini" }],
   openGraph: {
     title: "Ritvik Maini — AI Engineer",
-    description:
-      "AI Engineer studying AI & ML at TU Darmstadt. Forecasting, machine learning, and data systems.",
+    description: DESCRIPTION,
     type: "website",
   },
 };

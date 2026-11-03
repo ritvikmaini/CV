@@ -1,17 +1,16 @@
 "use client";
 
-// A document card for the detail overlays. Shows a thumbnail of a PDF's
+// A document card for a project page. Shows a thumbnail of a PDF's
 // first page (auto-rendered client-side with pdf.js, with an optional
 // manual `thumbnail` override and a graceful glyph fallback). The whole
 // card is a link that opens the PDF in a new browser tab — where the
 // reader can scroll it or use the browser's own save — so there is no
 // forced/native download here.
 //
-// Self-contained and aesthetic-matched (dark overlay, chartreuse accent,
-// mono labels). Reusable anywhere a PDF needs a preview — projects today,
-// the résumé later. See `PdfDoc` in lib/content.ts for the data shape.
+// Self-contained and reusable anywhere a PDF needs a preview — projects
+// today, the résumé later. See `PdfDoc` in lib/content.ts for the data shape.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { PdfDoc } from "@/lib/content";
 
@@ -33,7 +32,6 @@ export default function PdfCard({ doc, index = 0 }: { doc: PdfDoc; index?: numbe
   const [state, setState] = useState<State>(
     doc.thumbnail ? { kind: "ready", src: doc.thumbnail } : { kind: "loading" }
   );
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (doc.thumbnail) return; // override provided — nothing to render
@@ -55,11 +53,11 @@ export default function PdfCard({ doc, index = 0 }: { doc: PdfDoc; index?: numbe
         const pdf = await task.promise;
         const page = await pdf.getPage(1);
 
-        const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const base = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({ scale: (RENDER_WIDTH / base.width) * dpr });
 
-        const canvas = canvasRef.current ?? document.createElement("canvas");
+        const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         if (!ctx) throw new Error("no 2d context");
         canvas.width = Math.ceil(viewport.width);

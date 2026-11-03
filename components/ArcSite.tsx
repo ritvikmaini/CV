@@ -28,9 +28,6 @@ export type ArcView = "sections" | "experience" | "projects";
 
 /** Extra chrome a skin draws over the page: a page nav, the pond's counter, a terminal status bar. */
 export interface ArcChromeProps {
-  arcView: ArcView;
-  activeIndex: number;
-  items: { label: string; subtitle?: string; slug?: string }[];
   isAnyOpen: boolean;
   /** Where you are: "home", or a section id (an entry's page counts as its branch). */
   page: string;
@@ -96,6 +93,18 @@ const PROJECTS_ARC = projects.map((p) => ({
 // Sections that drill into a sub-list rather than opening a page directly.
 const BRANCHES = new Set(["experience", "projects"]);
 
+// The desktop arc's title sizes and spacing for each level.
+const ARC_VARIANT = { sections: "section", experience: "experience", projects: "project" } as const;
+
+/** Where you are, for the page nav: "home", or a section id (an entry's page counts as its branch). */
+function currentPage(aboutOpen: boolean, openSection: string | null, arcView: ArcView): string {
+  if (aboutOpen) return "about";
+  if (openSection?.startsWith("exp-")) return "experience";
+  if (openSection?.startsWith("proj-")) return "projects";
+  if (openSection !== null) return openSection;
+  return arcView === "sections" ? "home" : arcView;
+}
+
 export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
   const { Arc, Hero, Social, Mobile, About, Panel, Chrome, listPages = false } = skin;
   const SECTIONS_ARC = useMemo(
@@ -126,10 +135,7 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
   });
   const activeIndex = arc.index;
   const setActiveIndex = arc.goTo;
-  const page = aboutOpen ? "about"
-    : openSection?.startsWith("exp-") ? "experience"
-    : openSection?.startsWith("proj-") ? "projects"
-    : openSection ?? (arcView !== "sections" ? arcView : "home");
+  const page = currentPage(aboutOpen, openSection, arcView);
 
   // Remembered so that clicking the name (→ home) re-highlights the section
   // you drilled in from, rather than snapping back to the first item.
@@ -153,20 +159,9 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
   // Arc item click. At the top level the slug is a section id; inside a
   // branch it's an entry slug whose detail page we open.
   const handleArcClick = (i: number) => {
-    if (arcView === "sections") {
-      setActiveIndex(i);
-      openSectionId(currentItems[i].slug, i);
-      return;
-    }
     setActiveIndex(i);
-    setOpenSection(currentItems[i].slug);
-  };
-
-  // Under-name nav (only visible when drilled in). Mirrors arc routing but
-  // jumps from a section id, re-deriving the home-return highlight.
-  const handleNavigate = (id: string) => {
-    const idx = SECTIONS_ARC.findIndex((s) => s.slug === id);
-    openSectionId(id, idx >= 0 ? idx : undefined);
+    if (arcView === "sections") openSectionId(currentItems[i].slug, i);
+    else setOpenSection(currentItems[i].slug);
   };
 
   // Clicking the name returns to the top level (home).
@@ -207,16 +202,11 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
   // changes (about modal, a section panel, or drilling into a branch). The
   // beacon in /analytics.js listens for this and posts it to /px.
   useEffect(() => {
-    const view = aboutOpen
-      ? "about"
-      : openSection
-        ? openSection
-        : arcView !== "sections"
-          ? arcView
-          : null;
-    if (view && typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("analytics:view", { detail: { section: view } }));
-    }
+    let view: string | null = null;
+    if (aboutOpen) view = "about";
+    else if (openSection) view = openSection;
+    else if (arcView !== "sections") view = arcView;
+    if (view) window.dispatchEvent(new CustomEvent("analytics:view", { detail: { section: view } }));
   }, [openSection, aboutOpen, arcView]);
 
   // Escape closes a page (or steps back out of a branch); Enter or Space opens the active item.
@@ -253,16 +243,10 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
         onSelect={handleArcClick}
         onFocusItem={arc.goTo}
         arcKey={arcView}
-        variant={arcView === "experience" ? "experience" : arcView === "projects" ? "project" : "section"}
+        variant={ARC_VARIANT[arcView]}
       />
 
-      <Hero
-        onHome={handleHome}
-        onAbout={() => setAboutOpen(true)}
-        onNavigate={handleNavigate}
-        arcView={arcView}
-        showNav={arcView !== "sections"}
-      />
+      <Hero onHome={handleHome} />
 
       <Social />
 
@@ -277,15 +261,10 @@ export default function ArcSite({ skin = CLASSIC_SKIN }: { skin?: ArcSkin }) {
         showNav={arcView !== "sections"}
         onSelect={handleArcClick}
         onHome={handleHome}
-        onAbout={() => setAboutOpen(true)}
-        onNavigate={handleNavigate}
       />
 
       {Chrome && (
         <Chrome
-          arcView={arcView}
-          activeIndex={activeIndex}
-          items={currentItems}
           isAnyOpen={isAnyOpen}
           page={page}
           stats={stats}

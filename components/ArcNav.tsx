@@ -1,17 +1,11 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence, useTransform, type MotionValue } from "framer-motion";
-import { placer, sizeCss, sizePx, travelPerItem, type ArcGeometry, type ArcPlace, type FontSize } from "./arc-motion";
+import { placer, sizeCss, sizePx, travelPerItem, type ArcGeometry, type ArcItem, type ArcPlace, type FontSize } from "./arc-motion";
 
 // useLayoutEffect on the client, useEffect on the server (avoids the SSR
 // warning while still measuring before paint in the browser).
 const useIsoLayout = typeof window !== "undefined" ? useLayoutEffect : useEffect;
-
-interface ArcItem {
-  label: string;
-  subtitle?: string;
-  slug?: string;
-}
 
 export interface ArcNavProps {
   items: ArcItem[];

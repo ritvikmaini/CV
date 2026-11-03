@@ -19,18 +19,6 @@ export const H2 = "text-[19px] font-medium leading-[1.3] tracking-[-0.015em]";
 export const LABEL = "font-geist-mono text-[12px] lowercase text-ink/65";
 export const LINK = "underline decoration-ink/30 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent";
 
-const MONTHS: Record<string, string> = {
-  january: "Jan", february: "Feb", march: "Mar", april: "Apr", may: "May", june: "Jun",
-  july: "Jul", august: "Aug", september: "Sep", october: "Oct", november: "Nov", december: "Dec",
-};
-
-/** "November 2025 - July 2026" → "Nov 2025 – Jul 2026". */
-export function shortPeriod(period: string) {
-  return period
-    .replace(/\b([A-Za-z]+)\b/g, (w) => MONTHS[w.toLowerCase()] ?? w)
-    .replace(/\s+-\s+/g, " – ");
-}
-
 /** "October 2020 - March 2025" → "2020 – 2025"; "April 2025 - Present" → "2025 – Present"; within one year → "2024". */
 export function yearPeriod(period: string) {
   const [from, to] = period.split(/\s+-\s+/).map((end) => end.match(/\d{4}/)?.[0] ?? end.trim());

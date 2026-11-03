@@ -51,14 +51,19 @@ export function PageScroll({ id, children }: { id: string; children: React.React
   );
 }
 
+/** The page for a section id or an entry's slug, or null when none is open. */
+function pageFor(section: string | null, open: (id: string) => void) {
+  if (section === null) return null;
+  if (section === "education") return <EducationPage />;
+  if (section === "experience") return <ExperiencePage focus={null} />;
+  if (section.startsWith("exp-")) return <ExperiencePage focus={section} />;
+  if (section === "projects") return <ProjectsPage onOpen={open} />;
+  if (section.startsWith("proj-")) return <ProjectPage slug={section} onOpen={open} />;
+  return null;
+}
+
 export default function SitePages({ section, onOpen }: SectionPanelProps) {
-  const open = (id: string) => onOpen?.(id);
-  const page =
-    section === "education" ? <EducationPage />
-    : section === "experience" || section?.startsWith("exp-") ? <ExperiencePage focus={section.startsWith("exp-") ? section : null} />
-    : section === "projects" ? <ProjectsPage onOpen={open} />
-    : section?.startsWith("proj-") ? <ProjectPage slug={section} onOpen={open} />
-    : null;
+  const page = pageFor(section, (id) => onOpen?.(id));
   return (
     <PageLayer open={page !== null}>
       <PageScroll id={section?.startsWith("exp-") ? "experience" : section ?? ""}>{page}</PageScroll>

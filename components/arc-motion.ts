@@ -12,6 +12,13 @@
 // shrinking as it goes. Past either end (a drag stretched like a rubber band,
 // see rubberBand, or a spring's overshoot) the end's layout just moves on.
 
+/** One entry on the arc: a section, or a branch's entry (experience shows its company as `subtitle`). */
+export interface ArcItem {
+  label: string;
+  subtitle?: string;
+  slug?: string;
+}
+
 export interface ArcGeometry {
   /** Each item's height at the active size, px. Items are drawn at the active size and scaled down. */
   heights: number[];
