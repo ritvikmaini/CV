@@ -137,6 +137,19 @@ body {
   }
 }
 
+/* A small control's tap area, padded out to at least 44px without moving the
+   layout. Set --hit (an inset) where the control's own size needs more or less.
+   (Not named .hit: the CSS build drops a rule for that class.) */
+.tap-area {
+  position: relative;
+}
+
+.tap-area::before {
+  content: "";
+  position: absolute;
+  inset: var(--hit, -13px -6px);
+}
+
 /* A phone arc item's tap area hugs its word, padded out past it (by --hit-y/--hit-x,
    scaled back up as the item scales down) without moving the measured layout. */
 .arc-hit::before {

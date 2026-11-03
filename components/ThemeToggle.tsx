@@ -26,7 +26,8 @@ export default function ThemeToggle({ className = "", size }: { className?: stri
       onClick={toggle}
       aria-label={`Switch to ${light ? "dark" : "light"} mode`}
       title={`Switch to ${light ? "dark" : "light"} mode`}
-      className={`inline-flex items-center justify-center transition-colors ${className}`}
+      className={`tap-area inline-flex items-center justify-center transition-colors ${className}`}
+      style={{ "--hit": "-16px" } as never}
     >
       <ThemeIcon light={light} size={size} />
     </button>

@@ -14,6 +14,8 @@ export interface HeroNameProps {
 
 // Role and location live on the About page; the bottom-left corner holds the links (SocialLinks).
 const NAME = profile.name;
+/** The name as a screen reader should say it (content stores it in capitals). */
+const SPOKEN_NAME = NAME.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
 export default function HeroName({ onHome }: HeroNameProps) {
   return (
@@ -31,18 +33,21 @@ export default function HeroName({ onHome }: HeroNameProps) {
             paddingBottom: "clamp(7rem, 17vh, 10rem)",
           }}
         >
-          <h1
-            data-pond-avoid
-            data-pond-ignore
-            onClick={onHome}
-            // w-fit: only the name itself is the home button (and the box sharks steer around), not the full-width band it sits in.
-            className="w-fit font-display font-black text-ink leading-[0.85] tracking-tighter uppercase cursor-pointer hover:opacity-80 transition-opacity"
-            style={{ fontSize: "clamp(4rem, 8vw, 7.5rem)" }}
-            title="Back to top"
-          >
-            {NAME.split(" ").map((word, i) => (
-              <div key={i}>{word}</div>
-            ))}
+          <h1 className="w-fit font-display font-black text-ink leading-[0.85] tracking-tighter uppercase" style={{ fontSize: "clamp(4rem, 8vw, 7.5rem)" }}>
+            {/* Only the name itself is the home button (and the box sharks steer around), not the band it sits in. */}
+            <button
+              type="button"
+              data-pond-avoid
+              data-pond-ignore
+              onClick={onHome}
+              aria-label={`${SPOKEN_NAME}, home`}
+              title="Back to top"
+              className="text-left uppercase cursor-pointer hover:opacity-80 transition-opacity"
+            >
+              {NAME.split(" ").map((word, i) => (
+                <span key={i} className="block">{word}</span>
+              ))}
+            </button>
           </h1>
         </motion.div>
       </section>

@@ -298,7 +298,8 @@ export default function MusicToggle({
         onBlur={() => setHover(false)}
         aria-pressed={playing}
         aria-label={`Music: ${credit}`}
-        className={`inline-flex items-center justify-center transition-colors ${className}`}
+        className={`tap-area inline-flex items-center justify-center transition-colors ${className}`}
+        style={{ "--hit": "-15px" } as never}
       >
         <MusicIcon muted={!playing} size={size} />
       </button>

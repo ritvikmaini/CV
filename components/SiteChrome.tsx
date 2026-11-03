@@ -52,7 +52,7 @@ export default function SiteChrome({ page, isAnyOpen, stats, onGo }: ArcChromePr
                   type="button"
                   onClick={() => onGo(id)}
                   aria-current={active ? "page" : undefined}
-                  className={`relative text-ink transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 ${
+                  className={`tap-area text-ink transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 ${
                     active ? "opacity-100" : "opacity-50"
                   }`}
                   style={{ paddingBottom: "2px" }}

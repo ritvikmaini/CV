@@ -27,7 +27,7 @@ export default function LinkRow({ compact = false }: { compact?: boolean }) {
           <a
             href={l.href}
             {...ext(l.external)}
-            className="text-ink/60 underline decoration-ink/35 decoration-1 underline-offset-[5px] transition-colors hover:text-ink hover:decoration-accent"
+            className="tap-area text-ink/60 underline decoration-ink/35 decoration-1 underline-offset-[5px] transition-colors hover:text-ink hover:decoration-accent"
             // Room for the underline inside the link's own box, so a browser repainting the link
             // on hover repaints its underline too (an offset underline otherwise sits just below).
             style={{ paddingBottom: "2px" }}
