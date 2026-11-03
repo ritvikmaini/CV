@@ -57,6 +57,9 @@ const WAKE_LEVELS = 6;
 const FISH_LEVELS = 8;
 /** How visible anything stays directly under page content. */
 const DIM_UNDER_CONTENT = 0.03;
+/** An orca's blow: how many droplets, and how far out each flies, as shares of the spray's reach. */
+const SPOUT_DROPS = 36;
+const SPOUT_REACH = [1, 0.78, 0.55, 0.32];
 /**
  * How much of each species' skin tint to keep. At a third strength the sharks
  * stay told apart, but the grey sits back and lets the orange markings lead.
@@ -1134,29 +1137,35 @@ export class AsciiRenderer {
   }
 
   /**
-   * An orca's blow, seen from above: a burst of spray over the blowhole that
-   * flies out in a ring and falls back, * to : to . as it thins.
+   * An orca's blow, seen from above: a bright burst of spray over the blowhole
+   * that flies out in a ring and falls back, * to : to . as it thins. White, so
+   * it stands out from the water's dots; in the light theme, ink over the pale
+   * water and white over a shark's back.
    */
   private drawSpouts(world: World) {
-    const { ctx, cw, ch, cols } = this;
-    const ink = this.palette.ink;
+    const { ctx, cw, ch, cols, sharkFlag } = this;
+    const ink = rgb(this.palette.ink);
+    const mist = (i: number) => (this.palette.light && !sharkFlag[i] ? ink : "#ffffff");
     for (const sp of world.spouts) {
       const t = (world.time - sp.born) / SPOUT_LIFE;
-      const alpha = 0.95 * Math.pow(1 - t, 1.2);
+      const alpha = Math.min(1, 1.1 * Math.pow(1 - t, 1.1));
       if (alpha < 0.03) continue;
       const glyph = t < 0.3 ? "*" : t < 0.62 ? ":" : ".";
       // Composited over whatever is below (often the orca's own back), so the spray stays bright on it.
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = rgb(ink);
       const centre = this.cellIndex(sp.x, sp.y);
-      if (centre >= 0 && t < 0.45) ctx.fillText("*", (centre % cols) * cw + cw / 2, ((centre / cols) | 0) * ch + ch / 2 + 1);
+      if (centre >= 0 && t < 0.45) {
+        ctx.fillStyle = mist(centre);
+        ctx.fillText("*", (centre % cols) * cw + cw / 2, ((centre / cols) | 0) * ch + ch / 2 + 1);
+      }
       const radius = sp.size * Math.pow(t, 0.55) + cw * 0.6;
-      for (let k = 0; k < 18; k++) {
-        const a = (k / 18) * Math.PI * 2 + sp.born;
-        // Droplets fly out at three different reaches, so the spray reads as a burst, not a ring.
-        const r = radius * (k % 3 === 0 ? 1 : k % 3 === 1 ? 0.66 : 0.36);
+      for (let k = 0; k < SPOUT_DROPS; k++) {
+        const a = (k / SPOUT_DROPS) * Math.PI * 2 + sp.born;
+        // Droplets fly out at four reaches, so the spray reads as a burst, not a ring.
+        const r = radius * SPOUT_REACH[k % SPOUT_REACH.length];
         const i = this.cellIndex(sp.x + Math.cos(a) * r, sp.y + Math.sin(a) * r * 0.85);
         if (i < 0) continue;
+        ctx.fillStyle = mist(i);
         ctx.fillText(glyph, (i % cols) * cw + cw / 2, ((i / cols) | 0) * ch + ch / 2 + 1);
       }
     }

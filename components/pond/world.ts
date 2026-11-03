@@ -192,7 +192,9 @@ export const PELLET_LIFE = 14;
 /** Uneaten pellets start to sink this many seconds in, fading out by PELLET_LIFE. */
 export const PELLET_SINK = 9;
 export const BITE_LIFE = 0.45;
-export const SPOUT_LIFE = 2.2;
+export const SPOUT_LIFE = 3.5;
+/** How far (px) an orca's blowhole must be from page content to blow. */
+const BLOW_CLEAR = 48;
 /** Throwing food is a fast mouse move, not a threat: sharks don't spook for a moment after a throw. */
 const FEED_CALM = 2;
 /** A cursor swipe faster than this (px/s) close to a shark startles it. */
@@ -491,7 +493,7 @@ export class World {
       fleeX: 0,
       fleeY: 0,
       gulp: 0,
-      nextBlow: this.time + rand(4, 10),
+      nextBlow: this.time + rand(20, 30),
     };
   }
 
@@ -1214,13 +1216,20 @@ export class World {
         }
       }
 
-      // An orca breaks the surface to breathe: a blow of spray over the blowhole, and a ring.
+      // An orca breaks the surface to breathe, rarely: a blow of spray over the
+      // blowhole, and a ring. Only in open water; under text it waits a moment.
       if (sh.kind === "orca" && sh.depth > 0.9 && time > sh.nextBlow) {
         const hole = 3 * 2;
-        this.spouts.push({ x: nodes[hole], y: nodes[hole + 1], born: time, size: L * 0.3 });
-        this.ripples.push({ x: nodes[hole], y: nodes[hole + 1], born: time, strength: 0.45 });
-        sh.nextBlow = time + rand(12, 22);
-        sh.depthTarget = rand(0.68, 0.9);
+        const x = nodes[hole];
+        const y = nodes[hole + 1];
+        if (this.avoid.some((b) => x > b.left - BLOW_CLEAR && x < b.right + BLOW_CLEAR && y > b.top - BLOW_CLEAR && y < b.bottom + BLOW_CLEAR)) {
+          sh.nextBlow = time + 2;
+        } else {
+          this.spouts.push({ x, y, born: time, size: L * 0.45 });
+          this.ripples.push({ x, y, born: time, strength: 0.8 });
+          sh.nextBlow = time + rand(60, 120);
+          sh.depthTarget = rand(0.68, 0.9);
+        }
       }
 
       // Take any floating pellet in reach of the mouth.
