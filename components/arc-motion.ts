@@ -118,3 +118,7 @@ export function sizeCss([minRem, vw, maxRem]: FontSize, tall = 0) {
   const fluid = tall ? `max(${vw}vw, ${Math.round(tall * vw * 100) / 100}vh)` : `${vw}vw`;
   return `clamp(${minRem}rem, ${fluid}, ${maxRem}rem)`;
 }
+
+/** The phone arc's curve presets: how far its crest reaches into the screen, as a share of the screen's width. */
+export const CURVES = { softer: 0.06, subtle: 0.12 } as const;
+export type CurvePreset = keyof typeof CURVES;
