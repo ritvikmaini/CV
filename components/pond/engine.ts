@@ -183,7 +183,9 @@ export class OceanEngine {
     const boxes = (rects: Iterable<DOMRect>) => Array.from(rects, toBox).filter((b): b is Box => b !== null);
     // Sharks steer around whole elements; the water only clears around their
     // letters, one box per line of text, so no element's rectangle ever shows.
-    this.world.avoid = mergeClose(boxes(Array.from(document.querySelectorAll(`[${AVOID_ATTR}]`), (el) => el.getBoundingClientRect())));
+    const rects = (selector: string) => boxes(Array.from(document.querySelectorAll(selector), (el) => el.getBoundingClientRect()));
+    this.world.avoid = mergeClose(rects(`[${AVOID_ATTR}]`));
+    this.world.clearOf = this.world.avoid.concat(rects(`[${DIM_ATTR}]`));
     this.renderer.setDimBoxes(textLines(document.querySelectorAll(`[${AVOID_ATTR}], [${DIM_ATTR}]`)).flatMap((r) => boxes([r])));
   }
 
@@ -233,11 +235,11 @@ export class OceanEngine {
    */
   private demoFeed() {
     this.demoDone = true;
-    const { width, height, avoid } = this.world;
+    const { width, height, clearOf } = this.world;
     const pad = 24;
     const clear = (x: number, y: number) =>
       x > pad && y > pad && x < width - pad && y < height - pad &&
-      !avoid.some((b) => x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad);
+      !clearOf.some((b) => x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad);
     const sharks = this.world.sharks.filter((sh) => !sh.leaving && sh.kind !== "orca");
     for (const sh of sharks.sort((a, b) => Number(a.young) - Number(b.young))) {
       for (const ahead of [0.9, 0.7, 1.2]) {

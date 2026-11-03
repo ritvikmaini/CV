@@ -193,8 +193,9 @@ export const PELLET_LIFE = 14;
 export const PELLET_SINK = 9;
 export const BITE_LIFE = 0.45;
 export const SPOUT_LIFE = 3.5;
-/** How far (px) an orca's blowhole must be from page content to blow. */
-const BLOW_CLEAR = 48;
+/** An orca's spray reaches this share of its length; the blowhole keeps that far plus BLOW_MARGIN px from page content. */
+const SPRAY_REACH = 0.45;
+const BLOW_MARGIN = 24;
 /** Throwing food is a fast mouse move, not a threat: sharks don't spook for a moment after a throw. */
 const FEED_CALM = 2;
 /** A cursor swipe faster than this (px/s) close to a shark startles it. */
@@ -278,6 +279,8 @@ export class World {
   private nextCircleAt = 3;
   /** Page content the sharks steer around, in canvas space. */
   avoid: Box[] = [];
+  /** All page content, including what sharks swim under: the orca's blow and the feeding demonstration stay clear of it. */
+  clearOf: Box[] = [];
   /** How fast sharks cruise, 1 = as designed; a phone-sized pond swims slower. */
   pace = 1;
 
@@ -1222,10 +1225,11 @@ export class World {
         const hole = 3 * 2;
         const x = nodes[hole];
         const y = nodes[hole + 1];
-        if (this.avoid.some((b) => x > b.left - BLOW_CLEAR && x < b.right + BLOW_CLEAR && y > b.top - BLOW_CLEAR && y < b.bottom + BLOW_CLEAR)) {
+        const clear = L * SPRAY_REACH + BLOW_MARGIN;
+        if (this.clearOf.some((b) => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)) < clear)) {
           sh.nextBlow = time + 2;
         } else {
-          this.spouts.push({ x, y, born: time, size: L * 0.45 });
+          this.spouts.push({ x, y, born: time, size: L * SPRAY_REACH });
           this.ripples.push({ x, y, born: time, strength: 0.8 });
           sh.nextBlow = time + rand(60, 120);
           sh.depthTarget = rand(0.68, 0.9);
