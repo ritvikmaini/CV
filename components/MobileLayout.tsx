@@ -208,6 +208,7 @@ export default function MobileLayout({
               pos={pos}
               place={place}
               curve={curve}
+              oneWord={isSections}
               active={i === activeIndex}
               titleSize={sizeCss(scale[0])}
               subtitleSize={sizeCss(scale[2])}
@@ -255,13 +256,15 @@ export default function MobileLayout({
 }
 
 function Item({
-  item, i, pos, place, curve, active, titleSize, subtitleSize, buttonRef, onSelect, onFocusItem,
+  item, i, pos, place, curve, oneWord, active, titleSize, subtitleSize, buttonRef, onSelect, onFocusItem,
 }: {
   item: ArcItem;
   i: number;
   pos: MotionValue<number>;
   place: (p: number) => ArcPlace[];
   curve: (p: number, i: number, y: number, scale: number) => number;
+  /** The top-level sections are single words and never wrap; an entry's long title does. */
+  oneWord: boolean;
   active: boolean;
   titleSize: string;
   subtitleSize: string;
@@ -284,7 +287,7 @@ function Item({
     <motion.button
       ref={buttonRef}
       // Hugs its word, so taps beside it reach the water; right edge on the rim, scaled from the right.
-      className="arc-item arc-hit absolute group cursor-pointer text-right whitespace-nowrap"
+      className={`arc-item arc-hit absolute group cursor-pointer text-right ${oneWord ? "whitespace-nowrap" : ""}`}
       data-pond-avoid
       aria-current={active ? "true" : undefined}
       style={{
@@ -305,7 +308,7 @@ function Item({
       onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) onFocusItem(i); }}
     >
       <span
-        className="arc-title font-display font-black uppercase italic tracking-tighter leading-[0.85] block"
+        className="arc-title font-display font-black uppercase italic tracking-tighter leading-[0.85] block break-words"
         style={{ fontSize: titleSize }}
       >
         {item.label}

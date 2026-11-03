@@ -2,6 +2,7 @@
 // One project: its cover, then the write-up in a single calm column, its
 // link, documents, stack and (for Kaggle) the challenges, with the previous
 // and next project at the foot.
+import { Fragment } from "react";
 import PdfCard from "@/components/PdfCard";
 import { projects } from "@/lib/content";
 import AsciiCover from "./AsciiCover";
@@ -29,7 +30,9 @@ export default function ProjectPage({ slug, onOpen }: { slug: string; onOpen: (i
       <h1 className={`${H1} mt-10`}>{project.label}</h1>
       {(project.period || project.stack?.length) && (
         <p className={`mt-1 text-[16px] ${MUTED}`}>
-          {[project.period, project.stack?.slice(0, 3).join(" · ")].filter(Boolean).join("  —  ")}
+          {project.period}
+          {project.period && project.stack?.length ? "  —  " : null}
+          <Unbroken items={project.stack?.slice(0, 3) ?? []} />
         </p>
       )}
 
@@ -57,7 +60,7 @@ export default function ProjectPage({ slug, onOpen }: { slug: string; onOpen: (i
       {project.stack && project.stack.length > 0 && (
         <section className="mt-12">
           <h2 className={LABEL}>stack</h2>
-          <p className="mt-2 font-geist-mono text-[13px] leading-[1.9] text-ink/80">{project.stack.join(" · ")}</p>
+          <p className="mt-2 font-geist-mono text-[13px] leading-[1.9] text-ink/80"><Unbroken items={project.stack} /></p>
         </section>
       )}
 
@@ -70,7 +73,7 @@ export default function ProjectPage({ slug, onOpen }: { slug: string; onOpen: (i
                 {c.accuracy && <span className={`font-geist-mono text-[12px] ${MUTED}`}>{c.accuracy}</span>}
               </div>
               {c.description && <p className={`${BODY} mt-2 text-[15px]`}>{c.description}</p>}
-              {c.stack && <p className={`mt-2 font-geist-mono text-[12px] ${MUTED}`}>{c.stack}</p>}
+              {c.stack && <p className={`mt-2 font-geist-mono text-[12px] ${MUTED}`}><Unbroken items={c.stack.split(", ")} sep=", " /></p>}
               {c.links && c.links.length > 0 && (
                 <p className="mt-2 flex flex-wrap gap-x-4 font-geist-mono text-[13px]">
                   {c.links.map((l, j) => (
@@ -96,4 +99,14 @@ export default function ProjectPage({ slug, onOpen }: { slug: string; onOpen: (i
       <PageLinks placement="end" />
     </main>
   );
+}
+
+/** Items joined by `sep`, each kept whole: "scikit-learn" never breaks at its hyphen. */
+function Unbroken({ items, sep = " · " }: { items: string[]; sep?: string }) {
+  return items.map((item, i) => (
+    <Fragment key={item}>
+      {i > 0 && sep}
+      <span className="whitespace-nowrap">{item}</span>
+    </Fragment>
+  ));
 }
