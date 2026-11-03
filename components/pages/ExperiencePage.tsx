@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { experience } from "@/lib/content";
 import ListHeader from "./ListHeader";
 import { BODY, FRAME, LINK, MUTED, PAGE_PAD, yearPeriod } from "./site";
+import PageLinks from "./PageLinks";
 
 export default function ExperiencePage({ focus }: { focus: string | null }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(focus ? [focus] : []));
@@ -75,6 +76,7 @@ export default function ExperiencePage({ focus }: { focus: string | null }) {
           );
         })}
       </div>
+      <PageLinks placement="end" />
     </main>
   );
 }

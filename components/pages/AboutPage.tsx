@@ -7,7 +7,8 @@ import type { AboutModalProps } from "@/components/AboutModal";
 import { about, profile } from "@/lib/content";
 import { PageLayer, PageScroll } from "./SitePages";
 import SkillDrawers from "./SkillDrawers";
-import { BODY, FRAME, H2, LINK, MUTED, PAGE_PAD } from "./site";
+import { BODY, FRAME, H1, H2, LINK, MUTED, PAGE_PAD } from "./site";
+import PageLinks from "./PageLinks";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -97,10 +98,11 @@ export default function AboutPage({ isOpen, onOpen }: AboutModalProps) {
               </span>
             )}
             <div>
-              <h1 className="text-[28px] font-medium capitalize leading-[1.2] tracking-[-0.015em]">{profile.name.toLowerCase()}</h1>
+              <h1 className={`${H1} capitalize`}>{profile.name.toLowerCase()}</h1>
               <p className={`mt-1 text-[16px] ${MUTED}`}>
                 <Dotted items={profile.role.split(" · ")} />
               </p>
+              <PageLinks placement="under-role" />
             </div>
           </div>
 
@@ -145,6 +147,7 @@ export default function AboutPage({ isOpen, onOpen }: AboutModalProps) {
           <p className="mt-16 text-[12px] leading-relaxed text-ink/65">
             This site uses cookieless, privacy-first analytics — no cookies, no cross-day tracking, no personal data stored.
           </p>
+          <PageLinks placement="end" />
         </main>
       </PageScroll>
     </PageLayer>

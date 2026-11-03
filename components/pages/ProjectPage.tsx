@@ -6,6 +6,7 @@ import PdfCard from "@/components/PdfCard";
 import { projects } from "@/lib/content";
 import AsciiCover from "./AsciiCover";
 import { BODY, FRAME, H1, LABEL, LINK, MUTED, PAGE_PAD, bareUrl, shortTitle } from "./site";
+import PageLinks from "./PageLinks";
 
 export default function ProjectPage({ slug, onOpen }: { slug: string; onOpen: (id: string) => void }) {
   const at = projects.findIndex((p) => p.slug === slug);
@@ -92,6 +93,7 @@ export default function ProjectPage({ slug, onOpen }: { slug: string; onOpen: (i
           {shortTitle(next.label)} →
         </button>
       </nav>
+      <PageLinks placement="end" />
     </main>
   );
 }

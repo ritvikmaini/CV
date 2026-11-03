@@ -11,6 +11,9 @@ import ExperiencePage from "./ExperiencePage";
 import ProjectPage from "./ProjectPage";
 import ProjectsPage from "./ProjectsPage";
 
+/** Every page fade's ease: quick to start, long to settle. */
+const CALM = [0.16, 1, 0.3, 1] as const;
+
 /** The opaque layer a page scrolls in, fading in and out as it opens and closes. */
 export function PageLayer({ open, children }: { open: boolean; children: React.ReactNode }) {
   return (
@@ -20,7 +23,7 @@ export function PageLayer({ open, children }: { open: boolean; children: React.R
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
+          transition={{ duration: 0.5, ease: CALM }}
           className="fixed inset-0 z-[100] bg-bg text-ink"
         >
           {children}
@@ -39,7 +42,7 @@ export function PageScroll({ id, children }: { id: string; children: React.React
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.22 }}
+        transition={{ duration: 0.4, ease: CALM }}
         className="absolute inset-0 overflow-y-auto overscroll-contain"
       >
         {children}

@@ -13,7 +13,7 @@ export const FRAME = "mx-auto w-full max-w-[56rem] px-6";
 export const PAGE_PAD = "pb-40 pt-28 lg:pt-40";
 export const MUTED = "text-ink/65";
 export const BODY = "max-w-[58ch] text-[16px] leading-[1.7] [text-wrap:pretty]";
-export const H1 = "text-[28px] font-medium leading-[1.2] tracking-[-0.015em]";
+export const H1 = "font-display italic text-[28px] font-medium leading-[1.2] tracking-[-0.015em]";
 /** A section title within a page (About's "What I work on", "Skills"): a step below the page title. */
 export const H2 = "text-[19px] font-medium leading-[1.3] tracking-[-0.015em]";
 export const LABEL = "font-geist-mono text-[12px] lowercase text-ink/65";

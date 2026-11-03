@@ -6,6 +6,7 @@ import { projects, type ProjectEntry } from "@/lib/content";
 import AsciiCover from "./AsciiCover";
 import ListHeader from "./ListHeader";
 import { FRAME, MUTED, PAGE_PAD, shortTitle, tagline } from "./site";
+import PageLinks from "./PageLinks";
 
 export default function ProjectsPage({ onOpen }: { onOpen: (id: string) => void }) {
   return (
@@ -17,6 +18,7 @@ export default function ProjectsPage({ onOpen }: { onOpen: (id: string) => void 
           <ProjectCard key={p.slug} project={p} index={i} onOpen={() => onOpen(p.slug)} />
         ))}
       </div>
+      <PageLinks placement="end" />
     </main>
   );
 }

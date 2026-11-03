@@ -5,6 +5,7 @@
 import { education } from "@/lib/content";
 import ListHeader from "./ListHeader";
 import { BODY, FRAME, MUTED, PAGE_PAD, yearPeriod } from "./site";
+import PageLinks from "./PageLinks";
 
 export default function EducationPage() {
   return (
@@ -29,6 +30,7 @@ export default function EducationPage() {
           </article>
         ))}
       </div>
+      <PageLinks placement="end" />
     </main>
   );
 }

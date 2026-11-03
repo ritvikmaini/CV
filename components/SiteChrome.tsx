@@ -34,7 +34,7 @@ export default function SiteChrome({ page, isAnyOpen, stats, onGo }: ArcChromePr
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="fixed inset-x-0 top-0 z-[110] flex flex-wrap items-center justify-center gap-x-[0.8rem] gap-y-1 px-4 pt-[max(1.1rem,calc(env(safe-area-inset-top)+0.6rem))] font-geist-mono text-[12px] lowercase md:gap-x-8 md:pt-8 md:text-[13px]"
           >
             {isAnyOpen && (
