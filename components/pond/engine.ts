@@ -48,6 +48,23 @@ function mergeClose(boxes: Box[]) {
   return out;
 }
 
+/** Each line of text inside these elements, as rects; an element with no text (an icon) gives its own rect. */
+function textLines(elements: Iterable<Element>): DOMRect[] {
+  const range = document.createRange();
+  const rects: DOMRect[] = [];
+  for (const el of elements) {
+    const before = rects.length;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue;
+      range.selectNodeContents(node);
+      rects.push(...Array.from(range.getClientRects()));
+    }
+    if (rects.length === before) rects.push(el.getBoundingClientRect());
+  }
+  return rects;
+}
+
 /**
  * Wires World + AsciiRenderer to a canvas: fixed-timestep loop, resize,
  * pointer input, pausing off-screen or on request, and prefers-reduced-motion.
@@ -150,21 +167,15 @@ export class OceanEngine {
 
   private measureContent() {
     const origin = this.canvas.getBoundingClientRect();
-    const read = (selector: string) =>
-      Array.from(document.querySelectorAll(selector), (el): Box | null => {
-        const b = el.getBoundingClientRect();
-        if (b.width < 1 || b.height < 1) return null;
-        return {
-          left: b.left - origin.left,
-          top: b.top - origin.top,
-          right: b.right - origin.left,
-          bottom: b.bottom - origin.top,
-        };
-      }).filter((b): b is Box => b !== null);
-    const avoid = mergeClose(read(`[${AVOID_ATTR}]`));
-    const dim = read(`[${DIM_ATTR}]`);
-    this.world.avoid = avoid;
-    this.renderer.setDimBoxes(avoid.concat(dim));
+    const toBox = (b: DOMRect): Box | null =>
+      b.width < 1 || b.height < 1
+        ? null
+        : { left: b.left - origin.left, top: b.top - origin.top, right: b.right - origin.left, bottom: b.bottom - origin.top };
+    const boxes = (rects: Iterable<DOMRect>) => Array.from(rects, toBox).filter((b): b is Box => b !== null);
+    // Sharks steer around whole elements; the water only clears around their
+    // letters, one box per line of text, so no element's rectangle ever shows.
+    this.world.avoid = mergeClose(boxes(Array.from(document.querySelectorAll(`[${AVOID_ATTR}]`), (el) => el.getBoundingClientRect())));
+    this.renderer.setDimBoxes(textLines(document.querySelectorAll(`[${AVOID_ATTR}], [${DIM_ATTR}]`)).flatMap((r) => boxes([r])));
   }
 
   private frame = (now: number) => {

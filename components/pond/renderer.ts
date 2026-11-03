@@ -56,7 +56,7 @@ export interface PondPalette {
 const WAKE_LEVELS = 6;
 const FISH_LEVELS = 8;
 /** How visible anything stays directly under page content. */
-const DIM_UNDER_CONTENT = 0.12;
+const DIM_UNDER_CONTENT = 0.03;
 /**
  * How much of each species' skin tint to keep. At a third strength the sharks
  * stay told apart, but the grey sits back and lets the orange markings lead.
@@ -329,23 +329,29 @@ export class AsciiRenderer {
     }
   }
 
-  /** Fade the pond under these canvas-space boxes, easing back in over a few cells around them. */
+  /**
+   * Fade the pond under these canvas-space boxes (each a line of text), easing
+   * back in over a wide oval around them, so the water thins around the words
+   * and never shows an edge. The fade reaches farther from big type than small.
+   */
   setDimBoxes(boxes: Box[]) {
     const { cols, rows, cw, ch, cellDim } = this;
     cellDim.fill(1);
-    const pad = cw * 3;
     for (const b of boxes) {
-      const c0 = Math.max(0, Math.floor((b.left - pad) / cw));
-      const c1 = Math.min(cols - 1, Math.floor((b.right + pad) / cw));
-      const r0 = Math.max(0, Math.floor((b.top - pad) / ch));
-      const r1 = Math.min(rows - 1, Math.floor((b.bottom + pad) / ch));
+      const padY = Math.max(ch * 2.5, (b.bottom - b.top) * 0.9);
+      const padX = padY * 1.6;
+      const c0 = Math.max(0, Math.floor((b.left - padX) / cw));
+      const c1 = Math.min(cols - 1, Math.floor((b.right + padX) / cw));
+      const r0 = Math.max(0, Math.floor((b.top - padY) / ch));
+      const r1 = Math.min(rows - 1, Math.floor((b.bottom + padY) / ch));
       for (let r = r0; r <= r1; r++) {
         const y = r * ch + ch / 2;
-        const dy = Math.max(b.top - y, 0, y - b.bottom);
+        const dy = Math.max(b.top - y, 0, y - b.bottom) / padY;
         for (let c = c0; c <= c1; c++) {
           const x = c * cw + cw / 2;
-          const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), dy);
-          const v = DIM_UNDER_CONTENT + (1 - DIM_UNDER_CONTENT) * smoothstep(0, pad, d);
+          const d = Math.hypot(Math.max(b.left - x, 0, x - b.right) / padX, dy);
+          if (d >= 1) continue;
+          const v = DIM_UNDER_CONTENT + (1 - DIM_UNDER_CONTENT) * smoothstep(0.08, 1, d);
           const i = r * cols + c;
           if (v < cellDim[i]) cellDim[i] = v;
         }
@@ -888,6 +894,9 @@ export class AsciiRenderer {
       const y = ((i / cols) | 0) * ch;
       const key = sharkKey[i];
       const keep = sharkKeep[i] * cellDim[i];
+      // Under text a shark fades out cell by cell; a near-invisible cell isn't drawn
+      // at all, so no flat square of tile covers the water there.
+      if (cellDim[i] < 0.35 && keep < 0.08) continue;
       const tint = SOFT_TINTS[sharkKind[i]];
 
       const paint = sharkPaint[i];
