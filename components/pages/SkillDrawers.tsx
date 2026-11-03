@@ -130,7 +130,7 @@ export default function SkillDrawers({ onOpen }: { onOpen?: (id: string) => void
           }}
           placeholder="find a skill — python, pytorch, bigquery…"
           aria-label="Find a skill"
-          className="w-full bg-transparent font-geist-mono text-[13px] text-ink outline-none placeholder:text-ink/35"
+          className="w-full bg-transparent font-geist-mono text-[13px] text-ink outline-none placeholder:text-ink/65"
         />
         {q && (
           <span className={`shrink-0 font-geist-mono text-[12px] tabular-nums ${total ? "text-accent" : MUTED}`}>
@@ -159,7 +159,7 @@ export default function SkillDrawers({ onOpen }: { onOpen?: (id: string) => void
                   className={`hidden truncate font-geist-mono text-[12px] ${MUTED} transition-opacity duration-200 sm:block ${expanded ? "opacity-0" : ""}`}
                 >
                   {preview}
-                  {cat.items.length > 3 && <span className="text-ink/35"> +{cat.items.length - 3}</span>}
+                  {cat.items.length > 3 && <span className="text-ink/65"> +{cat.items.length - 3}</span>}
                 </span>
                 <span className={`font-geist-mono text-[12px] tabular-nums ${q && items.length ? "text-accent" : MUTED}`}>
                   {q ? `${items.length}/${cat.items.length}` : cat.items.length}

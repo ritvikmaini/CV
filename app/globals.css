@@ -25,6 +25,8 @@
   --accent-deep: #c2410c;
   --pond-food: #f0b064;
   --pond-grid: rgba(255, 247, 240, 0.045);
+  /* The most an arc title may fade, so it keeps 3:1 against the page. */
+  --arc-fade-max: 60%;
   color-scheme: dark;
 }
 
@@ -35,6 +37,7 @@
   --accent-deep: #9a3412;
   --pond-food: #b06c28;
   --pond-grid: rgba(28, 26, 23, 0.05);
+  --arc-fade-max: 50%;
   color-scheme: light;
 }
 
@@ -121,7 +124,7 @@ body {
 }
 
 .arc-title {
-  color: color-mix(in srgb, var(--ink) calc(100% - var(--arc-fade, 60%) * var(--arc-dim, 0) * (1 - 0.5 * var(--arc-hover))), transparent);
+  color: color-mix(in srgb, var(--ink) calc(100% - min(var(--arc-fade, 60%), var(--arc-fade-max)) * var(--arc-dim, 0) * (1 - 0.5 * var(--arc-hover))), transparent);
 }
 
 /* The orange rule under a hovered arc item, drawn out from the right. */

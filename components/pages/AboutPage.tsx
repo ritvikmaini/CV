@@ -142,7 +142,7 @@ export default function AboutPage({ isOpen, onOpen }: AboutModalProps) {
             <SkillDrawers onOpen={onOpen} />
           </div>
 
-          <p className="mt-16 text-[12px] leading-relaxed text-ink/35">
+          <p className="mt-16 text-[12px] leading-relaxed text-ink/65">
             This site uses cookieless, privacy-first analytics — no cookies, no cross-day tracking, no personal data stored.
           </p>
         </main>

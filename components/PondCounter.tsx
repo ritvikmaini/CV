@@ -23,11 +23,11 @@ export default function PondCounter({
       className={`text-[11px] lowercase leading-relaxed tabular-nums ${className}`}
       style={style}
     >
-      <div className="opacity-[0.32]">{stats.sharks} sharks</div>
+      <div className="opacity-[0.65]">{stats.sharks} sharks</div>
       <motion.div
         key={stats.food}
         initial={{ opacity: 1, color: "var(--accent)" }}
-        animate={{ opacity: 0.32, color: "var(--ink)" }}
+        animate={{ opacity: 0.65, color: "var(--ink)" }}
         transition={{ duration: 0.8, ease: "easeOut" }}
       >
         {stats.food} food
