@@ -6,7 +6,8 @@ import LinkRow from "@/components/LinkRow";
 export default function PageLinks({ placement }: { placement: "under-role" | "end" }) {
   return (
     <div className={`md:hidden ${placement === "end" ? "mt-16" : "mt-3"}`}>
-      <LinkRow compact />
+      {/* Under the role line it's contact, not chrome: links only. */}
+      <LinkRow compact switches={placement === "end"} />
     </div>
   );
 }

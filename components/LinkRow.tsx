@@ -16,8 +16,8 @@ const LINKS = [
 
 const ext = (external: boolean) => (external ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
-/** The links and the switches. `compact` is the small-screen bar. */
-export default function LinkRow({ compact = false }: { compact?: boolean }) {
+/** The links and the switches. `compact` is the small-screen bar; `switches={false}` leaves the switches out. */
+export default function LinkRow({ compact = false, switches = true }: { compact?: boolean; switches?: boolean }) {
   const size = compact ? 13 : 14;
   return (
     <span className={`flex flex-wrap items-center font-geist-mono lowercase ${compact ? "text-[12px]" : "text-[13px]"}`}>
@@ -36,10 +36,12 @@ export default function LinkRow({ compact = false }: { compact?: boolean }) {
           </a>
         </span>
       ))}
-      <span className="ml-5 inline-flex items-center" style={{ gap: compact ? "0.75rem" : "0.9rem" }}>
-        <ThemeToggle className="text-ink/50 transition-colors hover:text-accent" size={size} />
-        <MusicToggle className="text-ink/50 transition-colors hover:text-accent" labelClassName="text-ink/50" size={size} compact={compact} />
-      </span>
+      {switches && (
+        <span className="ml-5 inline-flex items-center" style={{ gap: compact ? "0.75rem" : "0.9rem" }}>
+          <ThemeToggle className="text-ink/50 transition-colors hover:text-accent" size={size} />
+          <MusicToggle className="text-ink/50 transition-colors hover:text-accent" labelClassName="text-ink/50" size={size} compact={compact} />
+        </span>
+      )}
     </span>
   );
 }

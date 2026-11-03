@@ -55,6 +55,20 @@
    the "spacing classes don't take effect" quirk the inline styles worked
    around. */
 
+/* Selection and keyboard focus in the site's own colour. In the base layer, so
+   a component's own focus treatment (a utility) still wins. */
+@layer base {
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 4px;
+  }
+}
+
 body {
   overflow: hidden;
   background: var(--bg);
