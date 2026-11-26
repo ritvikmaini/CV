@@ -4,9 +4,10 @@
 // clustered into identities, a model's joints found and the photo cropped at
 // the hip, a packshot coming out of a noisy photo, one product written up in
 // five languages, a catalog checked by rules, touches tracked across a sensor,
-// notebooks and cross-validation folds. The motif is picked from the project's
-// title, so a new project gets a matching cover with no extra content, and
-// falls back to a quiet generated field.
+// notebooks and cross-validation folds, a chat answer whose citations lead to
+// passages, one passage's reference leading to the next. The motif is picked
+// from the project's title, so a new project gets a matching cover with no
+// extra content, and falls back to a quiet generated field.
 //
 // A motif draws one frame for a time t in seconds, or a still composition
 // when t is null. Tones: 1 faint … 4 strong, 5 the orange accent.
@@ -546,6 +547,140 @@ const notebook: Motif = (g, t, rnd) => {
   }
 };
 
+/** A run of dash "words" `w` glyphs long: text without letters. */
+function dashes(rnd: () => number, w: number) {
+  let s = "";
+  while (s.length < w) s += "-".repeat(2 + Math.floor(rnd() * 6)) + " ";
+  return s.slice(0, w).trimEnd();
+}
+
+function box(g: Grid, l: number, t: number, r: number, b: number, tone: Tone) {
+  g.text(l, t, "." + "-".repeat(r - l - 1) + ".", tone);
+  g.text(l, b, "'" + "-".repeat(r - l - 1) + "'", tone);
+  for (let y = t + 1; y < b; y++) {
+    g.set(l, y, "|", tone);
+    g.set(r, y, "|", tone);
+  }
+}
+
+/**
+ * A chat answered from its sources. The question is typed and sent; while the
+ * assistant thinks, a scan runs down the source document on the right. The
+ * answer streams in, and as each [n] is written, a leader runs to the passage
+ * it rests on, which fills in. Passage [2] names another section (§ --): the
+ * hop follows it down the margin and that section becomes [3], references
+ * leading to references.
+ */
+const citations: Motif = (g, t, rnd) => {
+  const LOOP = 15;
+  const now = t === null ? LOOP - 0.4 : t % LOOP;
+  const L = 56;
+  const R = 96;
+  const SECTIONS = [{ head: 4, body: [6, 7, 8, 9] }, { head: 11, body: [13, 14, 15, 16] }, { head: 18, body: [19, 20, 21] }];
+  const CITED = [[8, 9], [14], [20]]; // each citation's passage rows; its leader lands on the first
+  const heads = SECTIONS.map(() => dashes(rnd, 14));
+  const body = new Map<number, string>();
+  for (const s of SECTIONS) {
+    for (const y of s.body) {
+      const w = 26 + Math.floor(rnd() * 8);
+      body.set(y, CITED.flat().includes(y) ? "=".repeat(w) : dashes(rnd, w));
+    }
+  }
+  body.set(14, "=".repeat(26)); // passage [2] ends on its reference, drawn after it
+  const question = `${dashes(rnd, 24)} ?`;
+  const paras = [0, 1, 2].map(() => [
+    dashes(rnd, 34 + Math.floor(rnd() * 9)),
+    dashes(rnd, 30 + Math.floor(rnd() * 11)),
+    dashes(rnd, 22 + Math.floor(rnd() * 9)),
+  ]);
+
+  // The question: typed into the input box, then sent up as the user's message.
+  const SEND = 1.6;
+  const ANSWER = 3;
+  box(g, 4, 20, 50, 22, 2);
+  g.set(6, 21, ">", now < SEND ? 4 : 2);
+  if (now < SEND) {
+    const typed = Math.floor(question.length * Math.min(1, now / 1.4));
+    g.text(8, 21, question.slice(0, typed), 3);
+    g.set(8 + typed, 21, "_", 5);
+  } else {
+    const l = 50 - question.length - 3;
+    box(g, l, 2, 50, 4, 3);
+    g.text(l + 2, 3, question, 4);
+  }
+  if (now >= SEND && now < ANSWER) g.text(4, 6, ". . .".slice(0, 1 + 2 * (Math.floor(now * 4) % 3)), 3);
+
+  // When each paragraph starts and its [n] lands; the hop runs between [2] and the third paragraph.
+  const RATE = 50;
+  let clock = ANSWER;
+  const times = paras.map((p, k) => {
+    const start = clock;
+    const at = start + (p.join("").length + 4) / RATE;
+    clock = at + (k === 1 ? 2.1 : 1.1);
+    return { start, at };
+  });
+  const hop = times[1].at + 1.1;
+  const current = times.filter((x) => x.at <= now).length - 1;
+  const fill = (k: number) => (now < times[k].at + 0.4 ? 0 : Math.min(1, (now - times[k].at - 0.4) / 0.6));
+
+  // The source document, scanned top to bottom while the assistant thinks.
+  const scan = now >= SEND && now < ANSWER ? Math.round(3 + 19 * ease(now, SEND + 0.1, ANSWER - 0.1)) : -1;
+  box(g, L, 2, R, 23, 2);
+  SECTIONS.forEach((s, i) => {
+    g.text(L + 3, s.head, `§ --  ${heads[i]}`, s.head === scan ? 4 : 3);
+    for (const y of s.body) {
+      const line = body.get(y)!;
+      const k = CITED.findIndex((rows) => rows.includes(y));
+      if (k < 0) {
+        g.text(L + 3, y, line, y === scan ? 3 : 2);
+        continue;
+      }
+      const f = fill(k);
+      const lit: Tone = k === current ? 5 : 4;
+      g.text(L + 3, y, dashes(seeded(y), line.length), y === scan ? 3 : 2);
+      g.text(L + 3, y, line.slice(0, Math.round(line.length * f)), lit);
+      const pulled = k === 2 && now >= hop + 0.6;
+      if (f > 0 || pulled) g.set(L + 1, y, "[", f > 0 ? lit : 3);
+    }
+  });
+  if (scan >= 0) g.set(L + 1, scan, ">", 5);
+
+  // The reference inside passage [2], and the hop it triggers.
+  const hopping = now >= hop && current === 1;
+  g.text(L + 30, 14, "§ --", hopping ? 5 : now >= hop ? 4 : 2);
+  if (now >= hop) {
+    const path: [number, number, string][] = [[R + 1, 14, "-"], [R + 2, 14, "."]];
+    for (let y = 15; y < 20; y++) path.push([R + 2, y, ":"]);
+    path.push([R + 2, 20, "'"], [R + 1, 20, "<"]);
+    const shown = Math.ceil(path.length * Math.min(1, (now - hop) / 0.6));
+    path.slice(0, shown).forEach(([x, y, c]) => g.set(x, y, c, hopping ? 5 : 2));
+  }
+
+  // The answer, streamed under the question, each [n] with its leader to its passage.
+  paras.forEach((p, k) => {
+    const y0 = 6 + k * 4;
+    let chars = Math.max(0, Math.floor((now - times[k].start) * RATE));
+    p.forEach((s, r) => {
+      const shown = s.slice(0, Math.max(0, chars));
+      g.text(4, y0 + r, shown, 3);
+      if (shown.length > 0 && shown.length < s.length) g.set(4 + shown.length, y0 + r, "_", 5);
+      chars -= s.length;
+    });
+    if (now < times[k].at) return;
+    const row = y0 + 2;
+    const x = 4 + p[2].length + 1;
+    g.text(x, row, `[${k + 1}]`, k === current ? 5 : 4);
+    // Along the row to the gutter, down it if the passage sits lower, into the passage's margin.
+    const prow = CITED[k][0];
+    const cells: [number, number, string][] = [];
+    for (let xx = x + 4; xx <= 53; xx++) cells.push([xx, row, "."]);
+    for (let yy = row + 1; yy <= prow; yy++) cells.push([53, yy, yy === prow ? "'" : ":"]);
+    cells.push([54, prow, ">"]);
+    const shown = Math.ceil(cells.length * Math.min(1, (now - times[k].at) / 0.4));
+    cells.slice(0, shown).forEach(([cx, cy, c]) => g.set(cx, cy, c, k === current ? 5 : 2));
+  });
+};
+
 /** No matching motif: a quiet field of glyphs in soft diagonal bands, seeded per project. */
 const field: Motif = (g, t, rnd) => {
   const a = 0.14 + rnd() * 0.12;
@@ -560,7 +695,9 @@ const field: Motif = (g, t, rnd) => {
   }
 };
 
+// The first match wins, so the RAG motif goes first: its titles can mention "rules" or "generation".
 const MOTIFS: [RegExp, Motif][] = [
+  [/\brag\b|retrieval|study.rules|regulation/i, citations],
   [/forecast|predict/i, forecast],
   [/cluster|embedding|face|identity/i, clusters],
   [/crop|pose/i, crop],

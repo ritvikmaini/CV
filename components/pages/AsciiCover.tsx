@@ -105,7 +105,8 @@ export default function AsciiCover({ project }: { project: ProjectEntry }) {
         aria-hidden
         className="select-none font-mono leading-[1.15]"
         // COLS glyphs at 0.6em each span the full width.
-        style={{ fontSize: `calc(100cqw / ${COLS * 0.6})`, letterSpacing: 0 }}
+        // No ligatures: the font would fuse "|-" and "-|" into box-drawing glyphs.
+        style={{ fontSize: `calc(100cqw / ${COLS * 0.6})`, letterSpacing: 0, fontVariantLigatures: "none" }}
       >
         {rows.map((row, y) => (
           <div key={y}>
