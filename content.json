@@ -203,30 +203,6 @@
 
   "projects": [
     {
-      "label": "Citation-Grounded RAG on Open-Source LLMs",
-      "caption": "Ask a question about university study rules and get an answer in which every statement links to the passage it came from. The public version of a system I worked on for the public sector, running locally on a small open-source model.",
-      "highlights": [
-        "An assistant that answers questions about the study and examination rules of TU Darmstadt's computer science department, in German or English, with a numbered citation behind every statement. It is the public, anonymized reimplementation of a RAG system built for the public sector, applied to rules anyone can read. It runs on open-source models only: with a 4B model on a 16 GB laptop it passed 32 of 35 questions of my own test set, and no data leaves the machine.",
-        "The hard part is that several versions of the same regulation are in force at once for different students. Every document is tagged with degree, program and regulation version by fixed rules, never by the model, and hard SQL filters select the version valid for the student. If nothing matches, the assistant says so instead of answering from another version. Statutory cross-references such as \"§ 22 APB\" are resolved deterministically, and what an answer must never get wrong (the citation list, the regulation version it rests on, the legal notes) is built in code, not in the prompt. Retrieval combines vector and German full-text search in PostgreSQL, score fusion and a cross-encoder reranker.",
-        "The design is measured, not assumed: an ablation switches the stages on one by one, and the filters and score fusion raise hit@5 from 0.72 to 0.88 while cutting retrieval from about 17 seconds to about 2. The numbers come from one machine and a small test set revised after a first run, so it is not a blind test, and the README reports what showed no gain as plainly as what did. Index builds go live by atomic swap with a rollback command, and 2,370 tests and a CI run exercise the real container images against fake model servers. It is an independent student project, not an official TU Darmstadt service."
-      ],
-      "period": "2026",
-      "stack": [
-        "Python",
-        "RAG",
-        "Open-Source LLMs (Qwen)",
-        "LangGraph",
-        "FastAPI",
-        "PostgreSQL",
-        "pgvector",
-        "Ollama",
-        "Docker",
-        "pytest"
-      ],
-      "link": "https://github.com/ritvikmaini/rag-tuda",
-      "pdfs": []
-    },
-    {
       "label": "Agentic Geo-Toolbox",
       "caption": "Ask a map a question and it works out the answer itself: it picks the data, runs the analysis and draws the result. A research project with Fraunhofer IGD, built by a team of three in the Visual Computing Lab at TU Darmstadt.",
       "highlights": [
@@ -250,6 +226,30 @@
         "Docker"
       ],
       "link": ""
+    },
+    {
+      "label": "Citation-Grounded RAG on Open-Source LLMs",
+      "caption": "Ask a question about university study rules and get an answer in which every statement links to the passage it came from. The public version of a system I worked on for the public sector, running locally on a small open-source model.",
+      "highlights": [
+        "An assistant that answers questions about the study and examination rules of TU Darmstadt's computer science department, in German or English, with a numbered citation behind every statement. It is the public, anonymized reimplementation of a RAG system built for the public sector, applied to rules anyone can read. It runs on open-source models only: with a 4B model on a 16 GB laptop it passed 32 of 35 questions of my own test set, and no data leaves the machine.",
+        "The hard part is that several versions of the same regulation are in force at once for different students. Every document is tagged with degree, program and regulation version by fixed rules, never by the model, and hard SQL filters select the version valid for the student. If nothing matches, the assistant says so instead of answering from another version. Statutory cross-references such as \"§ 22 APB\" are resolved deterministically, and what an answer must never get wrong (the citation list, the regulation version it rests on, the legal notes) is built in code, not in the prompt. Retrieval combines vector and German full-text search in PostgreSQL, score fusion and a cross-encoder reranker.",
+        "The design is measured, not assumed: an ablation switches the stages on one by one, and the filters and score fusion raise hit@5 from 0.72 to 0.88 while cutting retrieval from about 17 seconds to about 2. The numbers come from one machine and a small test set revised after a first run, so it is not a blind test, and the README reports what showed no gain as plainly as what did. Index builds go live by atomic swap with a rollback command, and 2,370 tests and a CI run exercise the real container images against fake model servers. It is an independent student project, not an official TU Darmstadt service."
+      ],
+      "period": "2026",
+      "stack": [
+        "Python",
+        "RAG",
+        "Open-Source LLMs (Qwen)",
+        "LangGraph",
+        "FastAPI",
+        "PostgreSQL",
+        "pgvector",
+        "Ollama",
+        "Docker",
+        "pytest"
+      ],
+      "link": "https://github.com/ritvikmaini/rag-tuda",
+      "pdfs": []
     },
     {
   "label": "Financial Metric Forecasting",
