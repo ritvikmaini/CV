@@ -5,7 +5,8 @@
 // the hip, a packshot coming out of a noisy photo, one product written up in
 // five languages, a catalog checked by rules, touches tracked across a sensor,
 // notebooks and cross-validation folds, a chat answer whose citations lead to
-// passages, one passage's reference leading to the next. The motif is picked
+// passages, one passage's reference leading to the next, a square picked on a
+// city map and a school built in it. The motif is picked
 // from the project's title, so a new project gets a matching cover with no
 // extra content, and falls back to a quiet generated field.
 //
@@ -681,6 +682,229 @@ const citations: Motif = (g, t, rnd) => {
   });
 };
 
+// ── Agentic Geo-Toolbox ───────────────────────────────────────────
+//
+// A neighbourhood beside a chat. A square is selected on the map; it lifts out as its
+// layers, and each layer reaches the chat as context. After the reply a school rises in
+// the square, and its reach spreads along the streets to the buildings around it.
+
+/** Writes as much of `s` as is typed by `now` (from `from`, `rate` glyphs a second), with a cursor while typing. */
+function typeOut(g: Grid, x: number, y: number, s: string, from: number, now: number, rate: number, tone: Tone) {
+  const n = Math.max(0, Math.min(s.length, Math.floor((now - from) * rate)));
+  g.text(x, y, s.slice(0, n), tone);
+  if (n > 0 && n < s.length) g.set(x + n, y, "_", 5);
+}
+
+/** A chat bubble around one line of text, its left edge at `l`. */
+function bubble(g: Grid, l: number, y: number, text: string, tone: Tone, edge: Tone) {
+  box(g, l, y, l + text.length + 3, y + 2, edge);
+  g.text(l + 2, y + 1, text, tone);
+}
+
+/** A building in oblique 2.5D: the front face from (x, base - h) to (x + w, base), roof and side receding one cell up and right. Clears what it covers, so nearer buildings hide farther ones. */
+function building(g: Grid, x: number, base: number, w: number, h: number, tone: Tone) {
+  const top = base - h;
+  for (let k = 0; k <= 1; k++) for (let y = top - k; y <= base - k; y++) for (let c = x + k; c <= x + w + k; c++) g.set(c, y, " ", 0);
+  g.text(x + 1, top - 1, "." + "-".repeat(w - 1) + ".", tone);
+  for (let y = top; y < base - 1; y++) g.set(x + w + 1, y, "|", tone);
+  g.set(x + w + 1, base - 1, "+", tone);
+  g.text(x, top, "+" + "-".repeat(w - 1) + "+", tone);
+  g.text(x, base, "+" + "-".repeat(w - 1) + "+", tone);
+  for (let y = top + 1; y < base; y++) {
+    g.set(x, y, "|", tone);
+    g.set(x + w, y, "|", tone);
+    if ((y - top) % 2 === 1) for (let c = x + 2; c < x + w - 1; c += 2) g.set(c, y, ".", 1);
+  }
+}
+
+const BASES = [5, 10, 15, 20]; // the rows the buildings stand on, back to front
+const STREETS = BASES.map((b) => b + 1);
+const AVES = [2, 19, 45, 60]; // the avenues, kept clear of buildings
+const PLAZA = { l: 21, t: 12, r: 43, b: 21 }; // the selected square, two rows of the city deep
+const LAYERS = ["[~~]", "[[]]", "[-+]"]; // the square's layers as chips: terrain, buildings, streets
+const LIFT = [2.2, 3, 3.8]; // when each layer starts to lift
+const STACKED = [8, 4, 0]; // each layer's top row once lifted
+const SHEET = 20;
+
+type House = { x: number; base: number; w: number; h: number };
+
+/** The neighbourhood: rows of small buildings, leaving the avenues and the square free. */
+function neighbourhood(rnd: () => number) {
+  const out: House[] = [];
+  BASES.forEach((base, row) => {
+    for (let x = 3 + (row % 2) * 2; x < 58; ) {
+      const w = 3 + Math.floor(rnd() * 2);
+      const h = rnd() < 0.2 ? 3 : 1 + Math.floor(rnd() * 2);
+      const square = base > PLAZA.t && base < PLAZA.b && x + w + 2 >= PLAZA.l && x - 1 <= PLAZA.r;
+      if (!square && !AVES.some((a) => a >= x - 1 && a <= x + w + 2)) out.push({ x, base, w, h });
+      x += w + 3 + (rnd() < 0.3 ? 2 : 0);
+    }
+  });
+  return out;
+}
+
+const cell = (x: number, y: number) => y * 100 + x;
+const inSquare = (x: number, y: number) => x > PLAZA.l && x < PLAZA.r && y > PLAZA.t && y < PLAZA.b;
+
+/** Walking distance along the streets from `sources`, cheapest first; a row counts double, it's about two columns long on screen. */
+function walkFrom(sources: number[]) {
+  const street = new Set<number>();
+  for (const y of STREETS) for (let x = 2; x <= 61; x++) if (!inSquare(x, y)) street.add(cell(x, y));
+  for (const x of AVES) for (let y = STREETS[0]; y <= STREETS[STREETS.length - 1]; y++) street.add(cell(x, y));
+  const dist = new Map<number, number>(sources.map((s) => [s, 0]));
+  const buckets: number[][] = [sources];
+  for (let d = 0; d < buckets.length; d++) {
+    for (const c of buckets[d] ?? []) {
+      if (dist.get(c) !== d) continue;
+      for (const [step, cost] of [[1, 1], [-1, 1], [100, 2], [-100, 2]]) {
+        const n = c + step;
+        if (!street.has(n) || d + cost >= (dist.get(n) ?? Infinity)) continue;
+        dist.set(n, d + cost);
+        (buckets[d + cost] ??= []).push(n);
+      }
+    }
+  }
+  return dist;
+}
+
+/** One of the square's layers, lifted out above the map: a slanted sheet with its content on it. */
+function layerSheet(g: Grid, k: number, top: number, tone: Tone) {
+  const l = PLAZA.l + 1;
+  for (let r = 0; r < 3; r++) for (let c = l - r + 1; c <= l + SHEET + 3 - r; c++) g.set(c, top + r, " ", 0);
+  g.text(l + 2, top, "." + "-".repeat(SHEET) + ".", tone);
+  g.set(l + 1, top + 1, "/", tone);
+  g.set(l + SHEET + 2, top + 1, "/", tone);
+  g.text(l, top + 2, "'" + "-".repeat(SHEET) + "'", tone);
+  for (let c = l + 2; c < l + SHEET + 2; c++) {
+    const u = c - l;
+    if (k === 0 && u % 4 < 2) g.set(c, top + 1, "~", 2);
+    if (k === 1 && u % 5 < 2 && Math.floor(u / 5) % 3 !== 2) g.set(c, top + 1, u % 5 === 0 ? "[" : "]", 2);
+    if (k === 2) g.set(c, top + 1, u % 6 === 0 ? "+" : "-", 2);
+  }
+}
+
+const geoToolbox: Motif = (g, t) => {
+  const rnd = seeded(7); // a fixed seed: the neighbourhood this cover was approved with
+  const LOOP = 16;
+  const now = t === null ? 14.6 : t % LOOP;
+  const city = neighbourhood(rnd);
+  const q = `${dashes(rnd, 6)} ?`;
+  const reply = dashes(rnd, 16);
+  const TYPING = 5.2;
+  const sent = TYPING + q.length / 22 + 0.2;
+  const answered = sent + 0.8;
+  const SETTLE = 7.6; // the layers sink back into the square
+  const BUILD = 8.4;
+  const built = ease(now, BUILD, BUILD + 1.8);
+  const LIMIT = 22;
+  const walked = Math.min(LIMIT, Math.max(0, (now - 10.4) * 8));
+  const spreading = walked > 0 && walked < LIMIT;
+  const lifted = now >= LIFT[0] && now < SETTLE + 0.7;
+
+  // The streets, and how far the walk from the square has reached along them.
+  for (const y of STREETS) for (let x = 2; x <= 61; x += 2) if (!inSquare(x, y)) g.set(x, y, ".", 1);
+  for (const x of AVES) for (let y = 4; y < 21; y++) if (!STREETS.includes(y)) g.set(x, y, ":", 1);
+  const sources: number[] = [];
+  for (let x = PLAZA.l; x <= PLAZA.r; x++) sources.push(cell(x, PLAZA.t - 1), cell(x, PLAZA.b));
+  const dist = walkFrom(sources);
+  for (const [c, d] of dist) {
+    if (d > walked || walked === 0) continue;
+    const y = Math.floor(c / 100);
+    g.set(c % 100, y, STREETS.includes(y) ? "-" : ":", spreading && d > walked - 3 ? 5 : 4);
+  }
+  for (const h of city) {
+    const reached = walked > 0 && Array.from({ length: h.w + 1 }, (_, i) => dist.get(cell(h.x + i, h.base + 1)) ?? Infinity).some((d) => d <= walked);
+    building(g, h.x, h.base, h.w, h.h, reached ? (spreading ? 5 : 4) : 2);
+  }
+  // Trees in the gaps between the buildings, and the river with a bridge from the square.
+  for (const base of BASES) {
+    for (let x = 4; x <= 58; x += 3) {
+      const square = base > PLAZA.t && base < PLAZA.b && x >= PLAZA.l && x <= PLAZA.r;
+      if (!square && g.ch[base * g.cols + x] === " " && g.ch[(base - 1) * g.cols + x] === " ") g.set(x, base, "^", 2);
+    }
+  }
+  const flow = Math.floor(now * 3);
+  for (const y of [23, 24]) for (let x = 2; x <= 62; x++) if ((x + flow + y * 2) % 5 < 2) g.set(x, y, "~", 2);
+  for (let y = 22; y <= 25; y++) {
+    g.set(31, y, "|", 3);
+    g.text(32, y, "==", 2);
+    g.set(34, y, "|", 3);
+  }
+
+  // The selection: traced in orange around the square, marching while it's live, then hatched across.
+  const { l, t: top, r, b } = PLAZA;
+  const live = now < BUILD;
+  const edge: [number, number][] = [];
+  for (let x = l; x < r; x++) edge.push([x, top]);
+  for (let y = top; y < b; y++) edge.push([r, y]);
+  for (let x = r; x > l; x--) edge.push([x, b]);
+  for (let y = b; y > top; y--) edge.push([l, y]);
+  const traced = ease(now, 0.3, 1.4) * edge.length;
+  const march = Math.floor(now * 6);
+  edge.forEach(([x, y], i) => {
+    if (i >= traced) return;
+    const corner = (x === l || x === r) && (y === top || y === b);
+    const gap = live && (i + march) % 3 === 0;
+    g.set(x, y, corner ? "+" : gap ? " " : y === top || y === b ? "-" : ":", live ? 5 : 3);
+  });
+  if (now < LIFT[0]) {
+    const hatch = ease(now, 1.4, 2) * (r - l);
+    for (let y = top + 1; y < b; y++) for (let x = l + 1; x < r; x++) if (x - l < hatch && (x + y * 2) % 4 === 0) g.set(x, y, "/", 5);
+  }
+
+  // The new school, rising from the square, its flag raised once it stands.
+  if (built > 0) {
+    const h = Math.max(1, Math.round(4 * built));
+    building(g, 25, b - 1, 13, h, built < 1 ? 5 : 4);
+    if (built === 1) g.text(32, b - 1 - h - 2, "|>", 5);
+  }
+
+  // The square's layers, lifted out one by one, then sinking back in.
+  if (lifted) {
+    const sink = ease(now, SETTLE, SETTLE + 0.7);
+    LAYERS.forEach((_, k) => {
+      if (now < LIFT[k]) return;
+      const up = ease(now, LIFT[k], LIFT[k] + 0.7) * (1 - sink);
+      layerSheet(g, k, Math.round(top - (top - STACKED[k]) * up), now < LIFT[k] + 1.3 ? 5 : 3);
+    });
+  }
+
+  // The chat: each layer arrives as a chip in the input, then the question, the reply.
+  chatFrame(g, 65);
+  if (now >= TYPING && now < sent) typeOut(g, 86, 21, q, TYPING, now, 22, 3);
+  if (now >= sent) {
+    const text = `${LAYERS.join(" ")} ${q}`;
+    const bl = 92 - text.length;
+    bubble(g, bl, 2, text, 4, 3);
+    LAYERS.forEach((chip, k) => g.text(bl + 2 + k * 5, 3, chip, 5));
+  }
+  if (now >= sent + 0.2 && now < answered) thinking(g, 69, 7, now);
+  if (now >= answered) {
+    box(g, 67, 6, 67 + reply.length + 3, 8, 2);
+    typeOut(g, 69, 7, reply, answered, now, 30, 3);
+  }
+  LAYERS.forEach((chip, k) => {
+    const flies = LIFT[k] + 0.7;
+    const [fx, fy, tx] = [l + SHEET + 6, STACKED[k] + 1, 71 + k * 5];
+    if (now >= flies && now < flies + 0.6) {
+      const f = ease(now, flies, flies + 0.6);
+      for (let s = 0; s < f; s += 0.07) g.set(fx + (tx - fx) * s, fy + (21 - fy) * s, ".", 2);
+      g.text(Math.round(fx + (tx - fx) * f), Math.round(fy + (21 - fy) * f), chip, 5);
+    } else if (now >= flies + 0.6 && now < sent) g.text(tx, 21, chip, 5);
+  });
+};
+
+/** The side chat: a faint frame from column `l` to the card's right edge, its input box along the bottom. */
+function chatFrame(g: Grid, l: number) {
+  box(g, l, 1, 97, 24, 1);
+  box(g, l + 2, 20, 95, 22, 2);
+  g.set(l + 4, 21, ">", 2);
+}
+
+function thinking(g: Grid, x: number, y: number, now: number) {
+  g.text(x, y, ". . .".slice(0, 1 + 2 * (Math.floor(now * 4) % 3)), 3);
+}
+
 /** No matching motif: a quiet field of glyphs in soft diagonal bands, seeded per project. */
 const field: Motif = (g, t, rnd) => {
   const a = 0.14 + rnd() * 0.12;
@@ -697,6 +921,7 @@ const field: Motif = (g, t, rnd) => {
 
 // The first match wins, so the RAG motif goes first: its titles can mention "rules" or "generation".
 const MOTIFS: [RegExp, Motif][] = [
+  [/geo-?toolbox|geospatial|geodata/i, geoToolbox],
   [/\brag\b|retrieval|study.rules|regulation/i, citations],
   [/forecast|predict/i, forecast],
   [/cluster|embedding|face|identity/i, clusters],

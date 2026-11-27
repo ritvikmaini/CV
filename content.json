@@ -71,26 +71,27 @@
 
   "skills": [
     {
-      "label": "Machine Learning & Modeling",
+      "label": "Generative AI & LLMs",
       "items": [
-        "scikit-learn", "PyTorch", "TensorFlow", "LightGBM", "XGBoost",
-        "CatBoost", "Optuna", "SHAP", "hdbscan",
-        "Time-Series Forecasting", "Foundation Models", "TiRex / tirex-ts",
-        "Ensemble & Statistical Methods", "Stacking Ensembles",
-        "Out-of-Fold Cross-Validation", "Gaussian Process Regression",
-        "Kernel Ridge", "PLS", "Linear Regression", "Ridge", "Lasso",
-        "ElasticNet", "Random Forest", "Gradient Boosting",
-        "HistGradient Boosting", "UMAP", "PCA",
-        "Leave-One-Out Target Encoding", "K-Means Feature Grouping",
-        "Log-Target Transform", "Spectral Preprocessing (Savitzky-Golay / SNV / MSC)",
-        "Exploratory Data Analysis"
+        "RAG", "Agentic Workflows", "Open-Source LLMs (Qwen)", "LangGraph",
+        "LiteLLM", "MCP", "Ollama", "OpenAI Responses API",
+        "OpenAI gpt-image-1", "Pydantic"
       ]
     },
     {
-      "label": "Generative AI & LLMs",
+      "label": "Machine Learning & Modeling",
       "items": [
-        "RAG", "Open-Source LLMs (Qwen)", "LangGraph", "Ollama",
-        "OpenAI Responses API", "OpenAI gpt-image-1", "Pydantic"
+        "scikit-learn", "PyTorch", "TensorFlow", "LightGBM", "XGBoost",
+        "CatBoost", "Optuna", "SHAP", "hdbscan", "UMAP",
+        "Time-Series Forecasting", "Foundation Models", "TiRex / tirex-ts",
+        "Stacking Ensembles", "Out-of-Fold Cross-Validation",
+        "Gaussian Process Regression", "Ensemble & Statistical Methods",
+        "Kernel Ridge", "PLS", "Linear Regression", "Ridge", "Lasso",
+        "ElasticNet", "Random Forest", "Gradient Boosting",
+        "HistGradient Boosting", "PCA", "Leave-One-Out Target Encoding",
+        "K-Means Feature Grouping", "Log-Target Transform",
+        "Spectral Preprocessing (Savitzky-Golay / SNV / MSC)",
+        "Exploratory Data Analysis"
       ]
     },
     {
@@ -101,21 +102,27 @@
       ]
     },
     {
+      "label": "Geospatial",
+      "items": [
+        "QGIS", "PostGIS", "OpenStreetMap", "WMS", "MapLibre GL JS"
+      ]
+    },
+    {
       "label": "Data, Cloud & Infrastructure",
       "items": [
         "BigQuery", "DuckDB", "PostgreSQL", "pgvector", "Cloud Storage",
-        "Cloud Functions (Gen2)", "Secret Manager", "Vertex AI",
-        "AWS (Lambda, S3, DynamoDB)", "Apache Airflow", "Docker",
-        "Data Pipeline & ETL Design", "SEC EDGAR XBRL", "yfinance", "FRED",
-        "SAP Business One", "Pimcore", "Power BI"
+        "Cloud Functions (Gen2)", "Vertex AI", "AWS (Lambda, S3, DynamoDB)",
+        "Apache Airflow", "Docker", "Data Pipeline & ETL Design",
+        "SEC EDGAR XBRL", "SAP Business One", "Pimcore", "Power BI",
+        "Secret Manager", "yfinance", "FRED"
       ]
     },
     {
       "label": "Languages, Libraries & Tools",
       "items": [
-        "Python", "SQL", "C++", "pandas", "NumPy", "SciPy", "Matplotlib",
-        "seaborn", "Jupyter", "Git", "REST APIs", "FastAPI", "pytest", "tenacity",
-        "Playwright", "TUIO/OSC", "Agile (Scrum)"
+        "Python", "SQL", "C++", "pandas", "NumPy", "Git", "REST APIs",
+        "FastAPI", "pytest", "Playwright", "Agile (Scrum)", "SciPy",
+        "Matplotlib", "seaborn", "Jupyter", "tenacity", "TUIO/OSC"
       ]
     }
   ],
@@ -218,6 +225,31 @@
       ],
       "link": "https://github.com/ritvikmaini/rag-tuda",
       "pdfs": []
+    },
+    {
+      "label": "Agentic Geo-Toolbox",
+      "caption": "Ask a map a question and it works out the answer itself: it picks the data, runs the analysis and draws the result. A research project with Fraunhofer IGD, built by a team of three in the Visual Computing Lab at TU Darmstadt.",
+      "highlights": [
+        "The Agentic Geo-Toolbox is an agentic workflow that turns questions about geodata into spatial analyses on an interactive map. A user asks beside the map, and the system selects the data, runs the analysis and returns the result as a map layer. That work normally takes a specialist who knows which dataset to load, which tool to run and how to read the result. It is a research project at Fraunhofer IGD, developed over six months by a team of three as the Visual Computing Lab at TU Darmstadt, and it is in development.",
+        "Capabilities are tools, not features. QGIS geoprocessing is exposed to the agents over MCP, next to data connectors and custom tools, and the agents chain them at runtime, so a new use case needs a new tool, not new application code. The workflow is built with LangGraph and reaches its models through a single LiteLLM gateway. Agents, models, tools and data sources sit behind fixed interfaces, so each can be replaced without touching the core, and the system is designed to write its own code in an isolated sandbox when no tool fits.",
+        "The agents decide what to do; the engineering makes sure the result can be trusted. Every result records where its data came from and under which license, assumptions such as a search radius are put to the user before anything is computed, and each run is stored so it can be replayed. Tests shaped the design: a cancelled QGIS run once reported success and left a half-written layer behind, so the design defines success in code and lets only complete results reach the map."
+      ],
+      "period": "2026",
+      "stack": [
+        "Python",
+        "LangGraph",
+        "LiteLLM",
+        "Agentic Workflows",
+        "MCP",
+        "QGIS",
+        "PostGIS",
+        "FastAPI",
+        "OpenStreetMap",
+        "WMS",
+        "MapLibre GL JS",
+        "Docker"
+      ],
+      "link": ""
     },
     {
   "label": "Financial Metric Forecasting",
