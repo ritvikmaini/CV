@@ -37,7 +37,7 @@ Single-page portfolio modelled on anshulchahar.com. Everything renders from one 
 - `components/PdfCard.tsx` — reusable PDF preview card (first-page thumbnail → opens in a new tab). Used by `SectionPanel`; generic enough for a future résumé viewer.
 - `components/DotCanvas.tsx` — background constellation. `components/SocialLinks.tsx` — the under-name links.
 - `lib/content.ts` — the typed loader for `content.json` (the only data source).
-- `public/` — static assets served at the site root **and committed to git** (deployed via Pages): PDFs (`thesis.pdf`, …), `portrait.jpg`, `CNAME`, `.nojekyll`, `resume.pdf` (when added).
+- `public/` — static assets served at the site root **and committed to git** (deployed via Pages): PDFs (`thesis.pdf`, …), `portrait.jpg`, `CNAME`, `.nojekyll`, `CV_Ritvik_Maini_2026.pdf` (the résumé, the English page exported from the Canva CV; `profile.links.resume` points to it; `resume.pdf` is an identical copy so old links keep working; replace both).
 
 ### Content is data-driven (single source of truth)
 
@@ -124,7 +124,6 @@ Push to `main` → `.github/workflows/deploy.yml` builds the static export and p
 
 All fixable by editing `content.json` (or dropping a file in `public/`):
 
-- `public/resume.pdf` does not exist yet (`profile.links.resume` points to it). When you add it, the `PdfCard` component is ready to preview it if you want a thumbnail instead of the raw link.
 - `about.bio` is short placeholder text.
 - Remaining `TODO` bodies: the TB International experience entry, and the `accuracy`/`description` on most Kaggle challenge entries (their names + repo links are real). The project write-ups and the Bavest experience are filled in. Empty optional fields are hidden in the UI.
 - Nav links `ritvikmaini.com/linkedin` and `/github` are external redirect paths — they 404 if hit on the static site itself.
